@@ -75,7 +75,7 @@ export type GameConfig = {
   seed: string;
 };
 
-export type GameModeId = "find";
+export type GameModeId = "find" | "name";
 
 export type GameMode = {
   id: GameModeId;

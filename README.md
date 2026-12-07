@@ -3,8 +3,8 @@
 Quick-fire geography challenges on a 3D globe, in the spirit of BradyYourTutor's street quizzes.
 Built with Next.js (App Router), React Three Fiber and Tailwind CSS.
 
-**Status:** find mode is playable. Name mode, the other modes, accounts and saved scores come next
-(see [Roadmap](#roadmap)).
+**Status:** find mode and name mode are playable. More modes, accounts and saved scores come
+next (see [Roadmap](#roadmap)).
 
 ## Getting started
 
@@ -32,9 +32,9 @@ and pull request, then builds the app and runs the end-to-end tests.
 ## Project layout
 
 ```
-app/                    Routes: home page and /play/find
+app/                    Routes: home page, /play/find and /play/name
 components/globe/       Standalone 3D globe (no game or Next.js code in here)
-components/game/        Game UI: setup form, HUD, summary, find mode
+components/game/        Game UI: shared hook and layout, find and name modes
 lib/game/               Game engine: pure TypeScript, fully unit tested
 data/                   Countries, aliases, groups (Commonwealth, EU, ...)
 e2e/                    Playwright tests
@@ -84,6 +84,18 @@ To use it in the travel blog: copy the folder (or publish it as a package later)
 `countryColors` built from the lived/visited lists, plus an `onCountryClick` that calls
 `router.push`.
 
+## Game UI (`components/game`)
+
+Every mode shares `useGame` (settings, starting a game and putting it in the URL, the clock, the
+pause after each round) and `GameScreen` (globe, setup form, HUD, feedback, summary). A mode only
+decides how a guess is made and calls `guess(countryId)`:
+
+- **Find mode** (`FindGame`): clicks on the globe are guesses.
+- **Name mode** (`NameGame`): the camera flies to the highlighted country each round, and typed
+  answers go through `interpretTypedAnswer`. A real but wrong country costs a try; text that isn't
+  a country ("Atlantis", or a typo too far off) doesn't, so the player can fix it. Repeating a
+  wrong answer doesn't cost a second try.
+
 ## The game engine (`lib/game`)
 
 Pure TypeScript with no React or browser dependencies, so it is easy to test and can run on the
@@ -100,7 +112,7 @@ server later to re-score submitted games.
   action carries a timestamp instead of reading the clock, so timing is tested exactly.
 - **Settings in the URL** (`config.ts`, validated with Zod): every game can be bookmarked or
   shared, and bad input falls back to defaults instead of crashing.
-- **Typed-answer matching** (`matching.ts`), ready for name mode: ignores case, accents,
+- **Typed-answer matching** (`matching.ts`, `answers.ts`), used by name mode: ignores case, accents,
   punctuation and "St"/"Saint", accepts aliases, and forgives small typos unless the answer is
   another country ("Niger" ≠ "Nigeria", "Austria" ≠ "Australia").
 
@@ -139,18 +151,16 @@ server later to re-score submitted games.
   text, never colour alone.
 - Camera flights respect `prefers-reduced-motion`, and the setup form works with a keyboard.
 - Enter continues after each answer.
-- Find mode needs a pointer by nature. Name mode will be fully keyboard-playable.
+- Find mode needs a pointer by nature. Name mode can be played entirely with the keyboard.
 
 ## Roadmap
 
-1. **Name mode:** the globe flies to a highlighted country and you type the name
-   (`isCorrectAnswer` is already built and tested).
-2. **Spot the merge:** two neighbours drawn as one shape; name both. Because the map is
+1. **Spot the merge:** two neighbours drawn as one shape; name both. Because the map is
    TopoJSON, `topojson.merge` gives the combined outline and `topojson.mesh` with a filter
    draws every border except the shared one. The globe will need a `mergedGroups` prop.
-3. Outline, flag and capital prompts; multiple-choice answers; 60-second blitz; survival;
+2. Outline, flag and capital prompts; multiple-choice answers; 60-second blitz; survival;
    speedrun; name them all; Worldle-style distance and direction arcs; neighbours; higher or lower.
-4. **Accounts and scores:** Neon Postgres + Drizzle + Better Auth (GitHub/Google sign-in). Guest
+3. **Accounts and scores:** Neon Postgres + Drizzle + Better Auth (GitHub/Google sign-in). Guest
    scores are kept locally and moved to the account at sign-up. Server actions issue the seed and
    re-score submitted answers with this same engine. This is also where weak-spots, daily
    challenges and head-to-head come in.
