@@ -6,4 +6,5 @@ import type { GameMode, GameModeId } from "./types";
  */
 export const GAME_MODES: Record<GameModeId, GameMode> = {
   find: { id: "find", label: "Find mode", prompt: "name", answer: "click-globe" },
+  name: { id: "name", label: "Name mode", prompt: "highlight", answer: "type" },
 };

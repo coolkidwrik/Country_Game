@@ -7,7 +7,12 @@ const MODES = [
     description: "We name a country, you click it on the globe. Fast answers score more.",
     available: true,
   },
-  { title: "Name", description: "The globe flies to a country. Type its name.", available: false },
+  {
+    href: "/play/name",
+    title: "Name",
+    description: "The globe flies to a highlighted country. Type its name.",
+    available: true,
+  },
   { title: "Outline", description: "Name the country from its shape alone.", available: false },
   { title: "Flags", description: "Match the flag to the country.", available: false },
   {

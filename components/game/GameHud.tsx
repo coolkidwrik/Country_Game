@@ -2,9 +2,12 @@ import { currentPointProgress, pointsAvailable } from "@/lib/game/scoring";
 import type { GameRules } from "@/lib/game/types";
 
 type GameHudProps = {
+  /** Small line above the prompt, e.g. "Find". */
   verb: string;
-  countryId: string;
-  countryName: string;
+  /** The big prompt text. Name mode leaves it out, since the answer must stay hidden. */
+  prompt?: string;
+  /** Rendered as a data attribute for end-to-end tests. Only pass it when it can be public. */
+  testTargetId?: string;
   roundNumber: number;
   totalRounds: number;
   score: number;
@@ -41,8 +44,8 @@ function PointsMeter({ points, progress, max }: { points: number; progress: numb
 
 export function GameHud({
   verb,
-  countryId,
-  countryName,
+  prompt,
+  testTargetId,
   roundNumber,
   totalRounds,
   score,
@@ -70,15 +73,19 @@ export function GameHud({
         </span>
       </div>
 
-      <div className="rounded-2xl bg-black/60 px-6 py-3 text-center backdrop-blur">
-        <p className="text-xs tracking-widest text-neutral-400 uppercase">{verb}</p>
-        <p
-          className="text-2xl font-bold sm:text-3xl"
-          data-testid="prompt"
-          data-country-id={countryId}
-        >
-          {countryName}
-        </p>
+      <div
+        className="rounded-2xl bg-black/60 px-6 py-3 text-center backdrop-blur"
+        data-testid="prompt"
+        data-country-id={testTargetId}
+      >
+        {prompt ? (
+          <>
+            <p className="text-xs tracking-widest text-neutral-400 uppercase">{verb}</p>
+            <p className="text-2xl font-bold sm:text-3xl">{prompt}</p>
+          </>
+        ) : (
+          <p className="text-lg font-semibold sm:text-xl">{verb}</p>
+        )}
         <div className="mt-2 flex items-center justify-center gap-4">
           <PointsMeter
             points={points}
