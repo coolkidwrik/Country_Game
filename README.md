@@ -1,2 +1,160 @@
-# Country_Game
-geography quiz game
+# Globe Quiz
+
+Quick-fire geography challenges on a 3D globe, in the spirit of BradyYourTutor's street quizzes.
+Built with Next.js (App Router), React Three Fiber and Tailwind CSS.
+
+**Status:** find mode is playable. Name mode, the other modes, accounts and saved scores come next
+(see [Roadmap](#roadmap)).
+
+## Getting started
+
+```bash
+nvm use          # Node 22
+npm install
+npm run dev      # http://localhost:3000
+```
+
+| Script                  | What it does                                                   |
+| ----------------------- | -------------------------------------------------------------- |
+| `npm run dev`           | Dev server                                                     |
+| `npm run build`         | Production build                                               |
+| `npm run lint`          | ESLint (Next.js + React Compiler rules)                        |
+| `npm run format`        | Prettier (with Tailwind class sorting)                         |
+| `npm run typecheck`     | `tsc --noEmit`                                                 |
+| `npm test`              | Unit tests (Vitest)                                            |
+| `npm run test:coverage` | Unit tests with coverage (fails under 90% for `lib/`)          |
+| `npm run test:e2e`      | Builds the app and runs the Playwright tests                   |
+| `npm run build:world`   | Regenerates the globe's TopoJSON from the Natural Earth source |
+
+CI (`.github/workflows/ci.yml`) runs lint, format check, type check and unit tests on every push
+and pull request, then builds the app and runs the end-to-end tests.
+
+## Project layout
+
+```
+app/                    Routes: home page and /play/find
+components/globe/       Standalone 3D globe (no game or Next.js code in here)
+components/game/        Game UI: setup form, HUD, summary, find mode
+lib/game/               Game engine: pure TypeScript, fully unit tested
+data/                   Countries, aliases, groups (Commonwealth, EU, ...)
+e2e/                    Playwright tests
+scripts/                Map data build script and its Natural Earth source
+```
+
+## The globe (`components/globe`)
+
+A rotatable, clickable globe that knows nothing about the quiz. Everything is controlled through
+props, so the same component can be slotted back into the travel blog.
+
+```tsx
+import { InteractiveGlobe } from "@/components/globe";
+
+<InteractiveGlobe
+  countryColors={{ KEN: "#009e73", NGA: "#d55e00" }}
+  onCountryClick={({ id, name }) => console.log(id, name)}
+  focus={{ id: "KEN" }} // new object = fly there (shortest arc; jumps if reduced motion)
+  interactive // false = no clicks or hover; the globe can still be rotated
+  showBorders
+  autoRotate={false}
+  theme={{ oceanOpacity: 0.7 }} // e.g. the travel blog's see-through ocean
+/>;
+```
+
+Other exports: `getCountryAnchor(id)` (a point inside a country), `getGlobeCountryName(id)` and
+`GLOBE_COUNTRY_IDS`.
+
+What changed compared with the travel blog version:
+
+- **No coupling:** navigation, the legend and lived/visited colours moved out to whoever uses
+  the component (`countryColors` and `onCountryClick`).
+- **Drags aren't clicks:** a press that moves more than `dragThresholdPx` (5 px) is treated as
+  rotating, not answering.
+- **No clicking through the globe:** the ocean catches clicks, so clicking the sea can no longer
+  select a country on the far side.
+- **Camera fly-to** via `focus`, aimed at a point that is actually inside the country (the
+  largest polygon's centre, nudged inside for crescent-shaped countries).
+- **ISO ids everywhere:** Natural Earth's own codes are mapped to ISO (South Sudan `SSD`,
+  Palestine `PSE`, Western Sahara `ESH`, Kosovo `XKX`).
+- **TopoJSON:** the map data dropped from 709 KB to 104 KB (38 KB gzipped). The globe loads in its
+  own chunk, client-side only.
+- **Fits portrait screens:** the camera backs off on narrow viewports.
+- Hover highlighting with memoised meshes, so hovering doesn't re-render all 177 countries.
+
+To use it in the travel blog: copy the folder (or publish it as a package later) and pass
+`countryColors` built from the lived/visited lists, plus an `onCountryClick` that calls
+`router.push`.
+
+## The game engine (`lib/game`)
+
+Pure TypeScript with no React or browser dependencies, so it is easy to test and can run on the
+server later to re-score submitted games.
+
+- **A game = pool × prompt × answer × rules.** `GameConfig` holds the pools, which places count,
+  the rules and a seed. A mode (`modes.ts`) is a prompt type plus an answer type; find mode is
+  `name` + `click-globe`.
+- **Seeded randomness** (`rng.ts`): same config and seed, same countries in the same order.
+  That is what makes challenge links, and later daily challenges and head-to-head, fair.
+- **Scoring** (`scoring.ts`): up to 5 points, minus 1 for every 5 seconds and 1 per wrong
+  guess. The third wrong guess scores 0. A round also ends once no points are left to win.
+- **Round state machine** (`reducer.ts`): `ready → playing → feedback → … → finished`. Every
+  action carries a timestamp instead of reading the clock, so timing is tested exactly.
+- **Settings in the URL** (`config.ts`, validated with Zod): every game can be bookmarked or
+  shared, and bad input falls back to defaults instead of crashing.
+- **Typed-answer matching** (`matching.ts`), ready for name mode: ignores case, accents,
+  punctuation and "St"/"Saint", accepts aliases, and forgives small typos unless the answer is
+  another country ("Niger" ≠ "Nigeria", "Austria" ≠ "Australia").
+
+## Country data (`data/`)
+
+- 206 places: the 193 UN members, 2 observers (Vatican City, Palestine), partially recognised
+  states and some territories. The **"Which places count"** setting decides which are in play,
+  so the app doesn't take sides on disputed places.
+- Pools: the world, 6 continents, 22 UN subregions and 15 groups (Commonwealth, EU, NATO, G7, G20,
+  ASEAN, OPEC, Arab League, Spanish- and Portuguese-speaking, landlocked, doubly landlocked,
+  island nations, on the equator, the "-stans").
+- Group memberships change over time. Each one notes when it was last checked, and
+  `data/countries.test.ts` fails if a count drifts or an id doesn't exist. As of December 2026:
+  OPEC has 11 members (the UAE left in May 2026) and ASEAN has 11 (Timor-Leste joined in October
+  2025).
+- Editorial choices are documented at the top of `data/countries.ts` (for example, Cyprus is
+  grouped with Europe).
+
+## Testing
+
+- **Unit (Vitest):** 110 tests covering the engine, data integrity (every country can be drawn,
+  no two countries share a name or alias, group counts) and the globe's anchor maths. Coverage
+  of `lib/` is about 99%.
+- **End-to-end (Playwright):** plays a full game, checks that the same seed gives the same
+  countries, and checks that dragging isn't counted as a guess. WebGL has no DOM, so when built
+  with `NEXT_PUBLIC_E2E=1` the globe exposes `window.__globeTest` (`lookAt`, `project`). The tests
+  use it to work out where a country is on screen, then click that pixel, so real raycasting and
+  click handling are still tested.
+- If Playwright can't download its browser, point it at an installed Chrome:
+  `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome npm run test:e2e`.
+
+## Accessibility
+
+- Feedback is announced through an `aria-live` region.
+- Right/wrong use the Okabe–Ito palette (safe for common colour blindness) plus ✓/✗ icons and
+  text, never colour alone.
+- Camera flights respect `prefers-reduced-motion`, and the setup form works with a keyboard.
+- Enter continues after each answer.
+- Find mode needs a pointer by nature. Name mode will be fully keyboard-playable.
+
+## Roadmap
+
+1. **Name mode:** the globe flies to a highlighted country and you type the name
+   (`isCorrectAnswer` is already built and tested).
+2. **Spot the merge:** two neighbours drawn as one shape; name both. Because the map is
+   TopoJSON, `topojson.merge` gives the combined outline and `topojson.mesh` with a filter
+   draws every border except the shared one. The globe will need a `mergedGroups` prop.
+3. Outline, flag and capital prompts; multiple-choice answers; 60-second blitz; survival;
+   speedrun; name them all; Worldle-style distance and direction arcs; neighbours; higher or lower.
+4. **Accounts and scores:** Neon Postgres + Drizzle + Better Auth (GitHub/Google sign-in). Guest
+   scores are kept locally and moved to the account at sign-up. Server actions issue the seed and
+   re-score submitted answers with this same engine. This is also where weak-spots, daily
+   challenges and head-to-head come in.
+
+## Credits
+
+Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
