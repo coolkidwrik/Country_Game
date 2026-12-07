@@ -73,33 +73,78 @@ export function buildPools(
   ];
 }
 
+export type GroupMatch = "any" | "all";
+
+/** Pool ids are structured ("group:eu", "continent:africa"), so the kind can be read from the id. */
+export function poolKindOf(id: PoolId): PoolKind {
+  if (id === WORLD_POOL_ID) return "world";
+  const prefix = id.split(":")[0];
+  if (prefix === "continent" || prefix === "subregion" || prefix === "group") return prefix;
+  throw new Error(`Unknown pool: ${id}`);
+}
+
+const isRegion = (id: PoolId) => poolKindOf(id) !== "group";
+
 /**
- * The countries in the union of the selected pools, filtered by the inclusion level and sorted by
- * id so the result does not depend on the order pools were picked in.
+ * The countries a game draws from:
+ *
+ *   (region₁ OR region₂ OR …)  AND  (group₁ OR/AND group₂ …)  AND  the inclusion level
+ *
+ * - Regions (the world, continents, subregions) add up: "Africa + Europe" is both continents.
+ *   No region selected means the whole world.
+ * - Groups narrow the regions down: "Africa + landlocked" is landlocked African countries.
+ *   With several groups, `groupMatch` decides whether a country needs to be in any of them
+ *   ("EU or NATO") or all of them ("EU and NATO").
+ *
+ * The result is sorted by id, so it does not depend on the order pools were picked in.
  */
 export function resolvePool(
   poolIds: readonly PoolId[],
   countries: readonly Country[],
   inclusion: InclusionLevel,
   pools: readonly PoolDefinition[],
+  groupMatch: GroupMatch = "any",
 ): Country[] {
   const selected = poolIds.map((id) => {
     const pool = pools.find((p) => p.id === id);
     if (!pool) throw new Error(`Unknown pool: ${id}`);
     return pool;
   });
+  const regions = selected.filter((p) => p.kind !== "group");
+  const groups = selected.filter((p) => p.kind === "group");
+
+  const inRegion = (c: Country) => regions.length === 0 || regions.some((pool) => pool.includes(c));
+  const inGroups = (c: Country) =>
+    groups.length === 0 ||
+    (groupMatch === "all"
+      ? groups.every((pool) => pool.includes(c))
+      : groups.some((pool) => pool.includes(c)));
 
   return countries
-    .filter((c) => isIncluded(c, inclusion) && selected.some((pool) => pool.includes(c)))
+    .filter((c) => isIncluded(c, inclusion) && inRegion(c) && inGroups(c))
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** Picking the world clears everything else; picking anything else clears the world. */
+/**
+ * Updates the selection when a pool chip is clicked. Regions and groups are independent:
+ * - Picking the world clears other regions; picking a continent or subregion clears the world.
+ *   Removing the last region falls back to the world.
+ * - Groups are toggled on and off without touching the regions.
+ */
 export function togglePool(current: readonly PoolId[], id: PoolId): PoolId[] {
-  if (id === WORLD_POOL_ID) return [WORLD_POOL_ID];
-  const withoutWorld = current.filter((p) => p !== WORLD_POOL_ID);
-  const next = withoutWorld.includes(id)
-    ? withoutWorld.filter((p) => p !== id)
-    : [...withoutWorld, id];
-  return next.length ? next : [WORLD_POOL_ID];
+  const regions = current.filter(isRegion);
+  const groups = current.filter((p) => !isRegion(p));
+  const toggle = (list: PoolId[]) =>
+    list.includes(id) ? list.filter((p) => p !== id) : [...list, id];
+
+  let nextRegions: PoolId[];
+  let nextGroups = groups;
+  if (id === WORLD_POOL_ID) nextRegions = [WORLD_POOL_ID];
+  else if (isRegion(id)) nextRegions = toggle(regions.filter((p) => p !== WORLD_POOL_ID));
+  else {
+    nextRegions = regions;
+    nextGroups = toggle(groups);
+  }
+
+  return [...(nextRegions.length ? nextRegions : [WORLD_POOL_ID]), ...nextGroups];
 }

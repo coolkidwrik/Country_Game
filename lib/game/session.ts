@@ -25,7 +25,7 @@ export function createSession(
 ): GameSession {
   if (!config.seed) throw new Error("A game needs a seed. Use randomSeed() to make one.");
 
-  const pool = resolvePool(config.pools, countries, config.inclusion, pools);
+  const pool = resolvePool(config.pools, countries, config.inclusion, pools, config.groupMatch);
   if (pool.length === 0) throw new EmptyPoolError();
 
   const order = shuffle(

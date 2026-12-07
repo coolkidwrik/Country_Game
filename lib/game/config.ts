@@ -23,6 +23,7 @@ export function defaultConfig(mode: GameModeId): GameConfig {
   return {
     mode,
     pools: [WORLD_POOL_ID],
+    groupMatch: "any",
     inclusion: "un-observers",
     rules: { ...DEFAULT_RULES },
     seed: "",
@@ -31,6 +32,7 @@ export function defaultConfig(mode: GameModeId): GameConfig {
 
 const searchParamsSchema = z.object({
   pools: z.string().optional(),
+  match: z.enum(["any", "all"]).optional().catch(undefined),
   include: z.enum(INCLUSION_LEVELS).optional().catch(undefined),
   rounds: z
     .union([z.literal("all"), z.coerce.number().int().min(1).max(MAX_ROUNDS)])
@@ -73,6 +75,7 @@ export function parseGameConfig(
   return {
     mode,
     pools: pools.length ? pools : defaults.pools,
+    groupMatch: parsed.match ?? defaults.groupMatch,
     inclusion: parsed.include ?? defaults.inclusion,
     rules: {
       ...defaults.rules,
@@ -86,6 +89,7 @@ export function parseGameConfig(
 export function serializeGameConfig(config: GameConfig): URLSearchParams {
   const params = new URLSearchParams();
   params.set("pools", config.pools.join(","));
+  if (config.groupMatch === "all") params.set("match", "all");
   params.set("include", config.inclusion);
   params.set("rounds", String(config.rules.rounds));
   params.set("borders", config.rules.borders ? "1" : "0");

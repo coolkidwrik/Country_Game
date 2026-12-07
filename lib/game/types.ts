@@ -65,7 +65,10 @@ export type PoolId = string;
 
 export type GameConfig = {
   mode: GameModeId;
+  /** Regions (world, continents, subregions) and groups. See resolvePool for how they combine. */
   pools: PoolId[];
+  /** With several groups: must a country be in any of them or all of them? */
+  groupMatch: "any" | "all";
   inclusion: InclusionLevel;
   rules: GameRules;
   /** Same seed + same config ⇒ same countries in the same order. */

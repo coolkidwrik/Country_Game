@@ -89,3 +89,15 @@ test("dragging the globe is not counted as a guess", async ({ page }) => {
   await expect(page.getByLabel("3 tries left")).toBeVisible();
   await expect(page.getByTestId("feedback")).not.toContainText("That's");
 });
+
+test("groups narrow the selected region down", async ({ page }) => {
+  await page.goto("/play/find");
+  await page.getByRole("button", { name: "Africa", exact: true }).click();
+  await page.getByRole("button", { name: "Landlocked", exact: true }).click();
+  await expect(page.getByText("10 of 16 countries")).toBeVisible();
+
+  await page.getByRole("button", { name: "Doubly landlocked" }).click();
+  await page.getByRole("button", { name: "all groups" }).click();
+  await expect(page.getByText("No countries match these settings.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start" })).toBeDisabled();
+});

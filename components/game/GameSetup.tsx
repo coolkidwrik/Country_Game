@@ -3,7 +3,13 @@
 import { useId, useMemo } from "react";
 import { COUNTRIES, POOLS } from "@/data";
 import { ROUND_OPTIONS } from "@/lib/game/config";
-import { INCLUSION_LABELS, resolvePool, togglePool, type PoolKind } from "@/lib/game/pools";
+import {
+  INCLUSION_LABELS,
+  poolKindOf,
+  resolvePool,
+  togglePool,
+  type PoolKind,
+} from "@/lib/game/pools";
 import {
   INCLUSION_LEVELS,
   type GameConfig,
@@ -19,11 +25,10 @@ type GameSetupProps = {
   onStart: () => void;
 };
 
-const SECTIONS: { kind: PoolKind; label: string; collapsible?: boolean }[] = [
-  { kind: "world", label: "World" },
+const REGION_SECTIONS: { kind: PoolKind; label?: string; collapsible?: boolean }[] = [
+  { kind: "world" },
   { kind: "continent", label: "Continents" },
-  { kind: "group", label: "Groups" },
-  { kind: "subregion", label: "Regions", collapsible: true },
+  { kind: "subregion", label: "Subregions", collapsible: true },
 ];
 
 function PoolChip({
@@ -59,12 +64,27 @@ function PoolChip({
 export function GameSetup({ title, description, config, onChange, onStart }: GameSetupProps) {
   const ids = useId();
   const poolSize = useMemo(
-    () => resolvePool(config.pools, COUNTRIES, config.inclusion, POOLS).length,
-    [config.pools, config.inclusion],
+    () => resolvePool(config.pools, COUNTRIES, config.inclusion, POOLS, config.groupMatch).length,
+    [config.pools, config.inclusion, config.groupMatch],
   );
   const rounds = config.rules.rounds === "all" ? poolSize : Math.min(config.rules.rounds, poolSize);
+  const selectedGroups = config.pools.filter((id) => poolKindOf(id) === "group").length;
 
   const toggle = (id: PoolId) => onChange({ ...config, pools: togglePool(config.pools, id) });
+  const chipsFor = (kind: PoolKind) => (
+    <div className="flex flex-wrap gap-2">
+      {POOLS.filter((p) => p.kind === kind).map((pool) => (
+        <PoolChip
+          key={pool.id}
+          id={pool.id}
+          label={pool.label}
+          title={pool.description}
+          selected={config.pools.includes(pool.id)}
+          onToggle={toggle}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <form
@@ -81,37 +101,51 @@ export function GameSetup({ title, description, config, onChange, onStart }: Gam
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-neutral-200">Countries from</legend>
-        {SECTIONS.map((section) => {
-          const pools = POOLS.filter((p) => p.kind === section.kind);
-          const chips = (
-            <div className="flex flex-wrap gap-2">
-              {pools.map((pool) => (
-                <PoolChip
-                  key={pool.id}
-                  id={pool.id}
-                  label={pool.label}
-                  title={pool.description}
-                  selected={config.pools.includes(pool.id)}
-                  onToggle={toggle}
-                />
-              ))}
-            </div>
-          );
-          if (section.kind === "world") return <div key={section.kind}>{chips}</div>;
-          return section.collapsible ? (
-            <details key={section.kind} open={pools.some((p) => config.pools.includes(p.id))}>
+        {REGION_SECTIONS.map(({ kind, label, collapsible }) => {
+          if (!label) return <div key={kind}>{chipsFor(kind)}</div>;
+          return collapsible ? (
+            <details key={kind} open={config.pools.some((id) => poolKindOf(id) === kind)}>
               <summary className="cursor-pointer text-xs tracking-wide text-neutral-400 uppercase">
-                {section.label}
+                {label}
               </summary>
-              <div className="mt-2">{chips}</div>
+              <div className="mt-2">{chipsFor(kind)}</div>
             </details>
           ) : (
-            <div key={section.kind} className="space-y-2">
-              <p className="text-xs tracking-wide text-neutral-400 uppercase">{section.label}</p>
-              {chips}
+            <div key={kind} className="space-y-2">
+              <p className="text-xs tracking-wide text-neutral-400 uppercase">{label}</p>
+              {chipsFor(kind)}
             </div>
           );
         })}
+      </fieldset>
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold text-neutral-200">
+          Only countries that are <span className="font-normal text-neutral-400">(optional)</span>
+        </legend>
+        {chipsFor("group")}
+        {selectedGroups > 1 && (
+          <div className="flex items-center gap-2 text-sm text-neutral-300">
+            <span id={`${ids}-match`}>Match</span>
+            <div role="group" aria-labelledby={`${ids}-match`} className="flex gap-1">
+              {(["any", "all"] as const).map((match) => (
+                <button
+                  key={match}
+                  type="button"
+                  aria-pressed={config.groupMatch === match}
+                  onClick={() => onChange({ ...config, groupMatch: match })}
+                  className={`rounded-lg border px-2 py-0.5 ${
+                    config.groupMatch === match
+                      ? "border-sky-400 bg-sky-500/20 text-white"
+                      : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
+                  }`}
+                >
+                  {match === "any" ? "any group" : "all groups"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </fieldset>
 
       <div className="grid gap-6 sm:grid-cols-2">

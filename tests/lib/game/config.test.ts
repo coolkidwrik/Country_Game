@@ -12,11 +12,12 @@ describe("parseGameConfig", () => {
     const config = parseGameConfig(
       "find",
       new URLSearchParams(
-        "pools=continent:africa,group:eu&include=un&rounds=25&borders=0&seed=abc123",
+        "pools=continent:africa,group:eu&match=all&include=un&rounds=25&borders=0&seed=abc123",
       ),
       VALID,
     );
     expect(config.pools).toEqual(["continent:africa", "group:eu"]);
+    expect(config.groupMatch).toBe("all");
     expect(config.inclusion).toBe("un");
     expect(config.rules.rounds).toBe(25);
     expect(config.rules.borders).toBe(false);
@@ -31,7 +32,7 @@ describe("parseGameConfig", () => {
   it("falls back to defaults for invalid values instead of throwing", () => {
     const config = parseGameConfig(
       "find",
-      { include: "everything", rounds: "-4", borders: "maybe", seed: "<script>" },
+      { include: "everything", rounds: "-4", borders: "maybe", seed: "<script>", match: "some" },
       VALID,
     );
     const defaults = defaultConfig("find");
@@ -39,6 +40,7 @@ describe("parseGameConfig", () => {
     expect(config.rules.rounds).toBe(defaults.rules.rounds);
     expect(config.rules.borders).toBe(defaults.rules.borders);
     expect(config.seed).toBe("");
+    expect(config.groupMatch).toBe("any");
   });
 
   it("drops unknown and duplicate pools, falling back to the world", () => {
@@ -55,6 +57,7 @@ describe("serializeGameConfig", () => {
       ...defaultConfig("find"),
       pools: ["continent:africa", "group:eu"],
       inclusion: "all" as const,
+      groupMatch: "all" as const,
       seed: "k7mq2xpa",
       rules: { ...defaultConfig("find").rules, rounds: "all" as const, borders: false },
     };
@@ -62,7 +65,8 @@ describe("serializeGameConfig", () => {
     expect(parseGameConfig("find", params, VALID)).toEqual(config);
   });
 
-  it("leaves out an empty seed", () => {
+  it("leaves out an empty seed and the default group match", () => {
     expect(serializeGameConfig(defaultConfig("find")).has("seed")).toBe(false);
+    expect(serializeGameConfig(defaultConfig("find")).has("match")).toBe(false);
   });
 });
