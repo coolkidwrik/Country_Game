@@ -1,0 +1,55 @@
+import type { ReactNode } from "react";
+
+/** A clickable place on the globe: a country outline or a marker for a small country. */
+export type GlobeCountry = {
+  /** ISO 3166-1 alpha-3 id (see scripts/build-world-topology.mjs). */
+  id: string;
+  /** Name from the map data. Consumers usually show their own name for the id. */
+  name: string;
+};
+
+export type LatLng = { lat: number; lng: number };
+
+/**
+ * Where the camera should fly. Pass a new object each time you want it to move, even to the
+ * same place (the globe reacts to the object changing, not to its contents).
+ */
+export type GlobeFocus = ({ id: string } | LatLng) & {
+  /** Camera distance from the centre. Defaults to the current distance. */
+  distance?: number;
+};
+
+export type GlobeTheme = {
+  background: string;
+  ocean: string;
+  oceanOpacity: number;
+  land: string;
+  border: string;
+  hoverLighten: number;
+};
+
+export type InteractiveGlobeProps = {
+  /** Fill colour per country id. Countries not listed use `theme.land`. */
+  countryColors?: Readonly<Record<string, string>>;
+  /** Called when a country or marker is clicked or tapped (drags are ignored). */
+  onCountryClick?: (country: GlobeCountry) => void;
+  /** When false, countries can't be clicked or hovered. The globe can still be rotated. */
+  interactive?: boolean;
+  /** Fly the camera to a country or a coordinate. */
+  focus?: GlobeFocus | null;
+  /** Where the camera starts. */
+  initialView?: LatLng & { distance?: number };
+  showBorders?: boolean;
+  /** Lighten countries under the pointer. */
+  hoverHighlight?: boolean;
+  autoRotate?: boolean;
+  /** Pointer movement in px above which a press counts as a drag, not a click. */
+  dragThresholdPx?: number;
+  starCount?: number;
+  theme?: Partial<GlobeTheme>;
+  className?: string;
+  /** Accessible description of the globe. */
+  ariaLabel?: string;
+  /** HTML overlays drawn on top of the globe (HUDs, legends, ...). */
+  children?: ReactNode;
+};

@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { defaultConfig, parseGameConfig, serializeGameConfig } from "@/lib/game/config";
+
+const VALID = new Set(["world", "continent:africa", "group:eu"]);
+
+describe("parseGameConfig", () => {
+  it("returns defaults for an empty query", () => {
+    expect(parseGameConfig("find", {}, VALID)).toEqual(defaultConfig("find"));
+  });
+
+  it("reads every setting", () => {
+    const config = parseGameConfig(
+      "find",
+      new URLSearchParams(
+        "pools=continent:africa,group:eu&include=un&rounds=25&borders=0&seed=abc123",
+      ),
+      VALID,
+    );
+    expect(config.pools).toEqual(["continent:africa", "group:eu"]);
+    expect(config.inclusion).toBe("un");
+    expect(config.rules.rounds).toBe(25);
+    expect(config.rules.borders).toBe(false);
+    expect(config.seed).toBe("abc123");
+  });
+
+  it("accepts rounds=all and Next.js-style array params", () => {
+    const config = parseGameConfig("find", { rounds: ["all", "5"], pools: undefined }, VALID);
+    expect(config.rules.rounds).toBe("all");
+  });
+
+  it("falls back to defaults for invalid values instead of throwing", () => {
+    const config = parseGameConfig(
+      "find",
+      { include: "everything", rounds: "-4", borders: "maybe", seed: "<script>" },
+      VALID,
+    );
+    const defaults = defaultConfig("find");
+    expect(config.inclusion).toBe(defaults.inclusion);
+    expect(config.rules.rounds).toBe(defaults.rules.rounds);
+    expect(config.rules.borders).toBe(defaults.rules.borders);
+    expect(config.seed).toBe("");
+  });
+
+  it("drops unknown and duplicate pools, falling back to the world", () => {
+    expect(parseGameConfig("find", { pools: "group:eu,mars,group:eu" }, VALID).pools).toEqual([
+      "group:eu",
+    ]);
+    expect(parseGameConfig("find", { pools: "mars" }, VALID).pools).toEqual(["world"]);
+  });
+});
+
+describe("serializeGameConfig", () => {
+  it("round-trips through parseGameConfig", () => {
+    const config = {
+      ...defaultConfig("find"),
+      pools: ["continent:africa", "group:eu"],
+      inclusion: "all" as const,
+      seed: "k7mq2xpa",
+      rules: { ...defaultConfig("find").rules, rounds: "all" as const, borders: false },
+    };
+    const params = serializeGameConfig(config);
+    expect(parseGameConfig("find", params, VALID)).toEqual(config);
+  });
+
+  it("leaves out an empty seed", () => {
+    expect(serializeGameConfig(defaultConfig("find")).has("seed")).toBe(false);
+  });
+});

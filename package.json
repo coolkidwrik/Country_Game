@@ -56,8 +56,14 @@
     "fsevents@2.3.3": true
   },
   "overrides": {
-  "eslint-plugin-import": { "eslint": "$eslint" },
-  "eslint-plugin-jsx-a11y": { "eslint": "$eslint" },
-  "eslint-plugin-react": { "eslint": "$eslint" }
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
+    }
   }
 }
