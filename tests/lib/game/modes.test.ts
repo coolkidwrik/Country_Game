@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { GAME_MODES } from "@/lib/game/modes";
+import { ANSWER_LABELS, defaultAnswer, GAME_MODES, supportsAnswer } from "@/lib/game/modes";
 
 describe("GAME_MODES", () => {
-  it("defines find and name mode as prompt + answer pairs", () => {
-    expect(GAME_MODES.find).toMatchObject({ prompt: "name", answer: "click-globe" });
-    expect(GAME_MODES.name).toMatchObject({ prompt: "highlight", answer: "type" });
-    for (const [id, mode] of Object.entries(GAME_MODES)) expect(mode.id).toBe(id);
+  it("pairs each mode's prompt with the ways it can be answered", () => {
+    expect(GAME_MODES.find).toMatchObject({ prompt: "name", answers: ["click-globe"] });
+    expect(GAME_MODES.name).toMatchObject({ prompt: "highlight", answers: ["type"] });
+    expect(GAME_MODES.flag).toMatchObject({ prompt: "flag", answers: ["click-globe", "type"] });
+    for (const [id, mode] of Object.entries(GAME_MODES)) {
+      expect(mode.id).toBe(id);
+      for (const answer of mode.answers) expect(ANSWER_LABELS[answer]).toBeTruthy();
+    }
+  });
+
+  it("uses the first answer type as the default", () => {
+    expect(defaultAnswer("flag")).toBe("click-globe");
+    expect(defaultAnswer("name")).toBe("type");
+  });
+
+  it("knows which answer types a mode supports", () => {
+    expect(supportsAnswer("flag", "type")).toBe(true);
+    expect(supportsAnswer("find", "type")).toBe(false);
+    expect(supportsAnswer("flag", "telepathy")).toBe(false);
   });
 });

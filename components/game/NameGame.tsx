@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { GlobeFocus } from "@/components/globe/types";
-import { COUNTRIES, getCountry } from "@/data";
-import { interpretTypedAnswer } from "@/lib/game/answers";
+import { getCountry } from "@/data";
 import type { GameConfig } from "@/lib/game/types";
 import { AnswerInput } from "./AnswerInput";
 import { feedbackMessage, gameColors } from "./feedback";
 import { GameScreen } from "./GameScreen";
 import { useGame } from "./useGame";
+import { useTypedAnswers } from "./useGuesses";
 
 const E2E = process.env.NEXT_PUBLIC_E2E === "1";
 /** Closer than the default camera distance, so small countries are visible when we fly there. */
@@ -20,18 +20,11 @@ const nameOf = (id: string) => getCountry(id)?.name ?? id;
 export function NameGame({ initialConfig }: { initialConfig: GameConfig }) {
   const game = useGame(initialConfig);
   const { game: state, guess } = game;
-  // A note about the last answer that didn't count as a guess (unknown name, repeat guess).
-  // Tagged with its round so it disappears when the round changes.
-  const [note, setNoteState] = useState<{ round: number; text: string } | null>(null);
+  const typed = useTypedAnswers(state, guess);
 
   const round = state?.status === "playing" || state?.status === "feedback" ? state.round : null;
   const targetId = round?.targetId;
   const roundIndex = round?.index;
-  const setNote = useCallback(
-    (text: string | null) =>
-      setNoteState(text === null || roundIndex === undefined ? null : { round: roundIndex, text }),
-    [roundIndex],
-  );
 
   // Fly to each new round's country. Keyed on the round, so it doesn't refly on every render.
   const focus = useMemo<GlobeFocus | null>(
@@ -42,40 +35,6 @@ export function NameGame({ initialConfig }: { initialConfig: GameConfig }) {
     [targetId, roundIndex],
   );
   const countryColors = useMemo(() => gameColors(state, { highlightTarget: true }), [state]);
-
-  const handleSubmit = useCallback(
-    (input: string): boolean => {
-      if (state?.status !== "playing") return false;
-      const target = getCountry(state.round.targetId);
-      if (!target) return false;
-
-      const result = interpretTypedAnswer(input, target, COUNTRIES);
-      switch (result.kind) {
-        case "empty":
-          return false;
-        case "unknown":
-          setNote(`“${input.trim()}” isn't a country we know. Check the spelling.`);
-          return false; // keep the text so it can be fixed
-        case "correct":
-          setNote(null);
-          guess(target.id);
-          return true;
-        case "wrong":
-          if (state.round.wrongGuesses.includes(result.country.id)) {
-            setNote(`You already guessed ${result.country.name}.`);
-            return true;
-          }
-          setNote(null);
-          guess(result.country.id);
-          return true;
-      }
-    },
-    [state, guess, setNote],
-  );
-
-  const engineFeedback = feedbackMessage(state, nameOf, (name) => `Not ${name}`);
-  const feedback =
-    state?.status === "playing" && note && note.round === roundIndex ? note.text : engineFeedback;
 
   return (
     <GameScreen
@@ -90,13 +49,13 @@ export function NameGame({ initialConfig }: { initialConfig: GameConfig }) {
         ariaLabel:
           "Globe showing the highlighted country to name. Drag to rotate, scroll or pinch to zoom.",
       }}
-      feedback={feedback}
+      feedback={typed.note ?? feedbackMessage(state, nameOf, (name) => `Not ${name}`)}
       controls={
         <AnswerInput
           roundKey={roundIndex ?? -1}
           disabled={state?.status !== "playing"}
-          onSubmit={handleSubmit}
-          onType={() => setNote(null)}
+          onSubmit={typed.submit}
+          onType={typed.clearNote}
         />
       }
     />

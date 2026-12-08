@@ -14,7 +14,12 @@ const MODES = [
     available: true,
   },
   { title: "Outline", description: "Name the country from its shape alone.", available: false },
-  { title: "Flags", description: "Match the flag to the country.", available: false },
+  {
+    href: "/play/flag",
+    title: "Flags",
+    description: "We show a flag. Find the country on the globe, or type its name.",
+    available: true,
+  },
   {
     title: "Spot the merge",
     description: "Two neighbours have been fused into one. Which two?",

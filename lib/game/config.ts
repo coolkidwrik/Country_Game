@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { defaultAnswer, supportsAnswer } from "./modes";
 import { WORLD_POOL_ID } from "./pools";
 import { DEFAULT_SCORING } from "./scoring";
 import type { GameConfig, GameModeId, GameRules, PoolId } from "./types";
@@ -24,6 +25,7 @@ export function defaultConfig(mode: GameModeId): GameConfig {
     mode,
     pools: [WORLD_POOL_ID],
     groupMatch: "any",
+    answer: defaultAnswer(mode),
     inclusion: "un-observers",
     rules: { ...DEFAULT_RULES },
     seed: "",
@@ -33,6 +35,7 @@ export function defaultConfig(mode: GameModeId): GameConfig {
 const searchParamsSchema = z.object({
   pools: z.string().optional(),
   match: z.enum(["any", "all"]).optional().catch(undefined),
+  answer: z.string().optional(),
   include: z.enum(INCLUSION_LEVELS).optional().catch(undefined),
   rounds: z
     .union([z.literal("all"), z.coerce.number().int().min(1).max(MAX_ROUNDS)])
@@ -76,6 +79,7 @@ export function parseGameConfig(
     mode,
     pools: pools.length ? pools : defaults.pools,
     groupMatch: parsed.match ?? defaults.groupMatch,
+    answer: parsed.answer && supportsAnswer(mode, parsed.answer) ? parsed.answer : defaults.answer,
     inclusion: parsed.include ?? defaults.inclusion,
     rules: {
       ...defaults.rules,
@@ -90,6 +94,7 @@ export function serializeGameConfig(config: GameConfig): URLSearchParams {
   const params = new URLSearchParams();
   params.set("pools", config.pools.join(","));
   if (config.groupMatch === "all") params.set("match", "all");
+  if (config.answer !== defaultAnswer(config.mode)) params.set("answer", config.answer);
   params.set("include", config.inclusion);
   params.set("rounds", String(config.rules.rounds));
   params.set("borders", config.rules.borders ? "1" : "0");

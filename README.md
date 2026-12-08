@@ -3,7 +3,7 @@
 Quick-fire geography challenges on a 3D globe, in the spirit of BradyYourTutor's street quizzes.
 Built with Next.js (App Router), React Three Fiber and Tailwind CSS.
 
-**Status:** find mode and name mode are playable. More modes, accounts and saved scores come
+**Status:** find, name and flag modes are playable. More modes, accounts and saved scores come
 next (see [Roadmap](#roadmap)).
 
 ## Getting started
@@ -25,6 +25,7 @@ npm run dev      # http://localhost:3000
 | `npm run test:coverage` | Unit tests with coverage (fails under 90% for `lib/`)          |
 | `npm run test:e2e`      | Builds the app and runs the Playwright tests                   |
 | `npm run build:world`   | Regenerates the globe's TopoJSON from the Natural Earth source |
+| `npm run build:flags`   | Copies flags from `flag-icons` into `public/flags`             |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, type check and unit tests on every push
 and pull request, then builds the app and runs the end-to-end tests.
@@ -32,13 +33,14 @@ and pull request, then builds the app and runs the end-to-end tests.
 ## Project layout
 
 ```
-app/                    Routes: home page, /play/find and /play/name
+app/                    Routes: home page, /play/find, /play/name, /play/flag
 components/globe/       Standalone 3D globe (no game or Next.js code in here)
-components/game/        Game UI: shared hook and layout, find and name modes
+components/game/        Game UI: shared hooks and layout, one component per mode
 lib/game/               Game engine: pure TypeScript, fully unit tested
 data/                   Countries, aliases, groups (Commonwealth, EU, ...)
 e2e/                    Playwright tests
-scripts/                Map data build script and its Natural Earth source
+scripts/                Build scripts for the map and flag data
+public/flags/           Flag SVGs (generated, content-hashed file names)
 ```
 
 ## The globe (`components/globe`)
@@ -95,6 +97,13 @@ decides how a guess is made and calls `guess(countryId)`:
   answers go through `interpretTypedAnswer`. A real but wrong country costs a try; text that isn't
   a country ("Atlantis", or a typo too far off) doesn't, so the player can fix it. Repeating a
   wrong answer doesn't cost a second try.
+- **Flag mode** (`FlagGame`): a flag is the prompt, and the "Answer by" setting picks clicking
+  the globe or typing the name (`GameConfig.answer`, `?answer=type` in the URL). Flags with a
+  near-identical twin (Chad/Romania, Indonesia/Monaco) accept either country. All of a game's
+  flags are loaded at the start, so the clock never runs while a flag is loading.
+
+Typed answers and globe clicks are turned into guesses by `useTypedAnswers` and `useGlobeClicks`
+(`useGuesses.ts`), shared by every mode that uses them.
 
 ## The game engine (`lib/game`)
 
@@ -128,6 +137,11 @@ server later to re-score submitted games.
   `data/countries.test.ts` fails if a count drifts or an id doesn't exist. As of December 2026:
   OPEC has 11 members (the UAE left in May 2026) and ASEAN has 11 (Timor-Leste joined in October
   2025).
+- **Flags** come from [flag-icons](https://github.com/lipis/flag-icons) (MIT). `data/iso2.json`
+  maps our ids to the two-letter codes flag-icons uses, and `npm run build:flags` copies the
+  SVGs to `public/flags` under content-hashed names: the file name doesn't give the answer away,
+  and the files can be cached forever. Northern Cyprus and Somaliland have no flag there and are
+  left out of flag mode.
 - Editorial choices are documented at the top of `data/countries.ts` (for example, Cyprus is
   grouped with Europe).
 
@@ -158,7 +172,7 @@ server later to re-score submitted games.
 1. **Spot the merge:** two neighbours drawn as one shape; name both. Because the map is
    TopoJSON, `topojson.merge` gives the combined outline and `topojson.mesh` with a filter
    draws every border except the shared one. The globe will need a `mergedGroups` prop.
-2. Outline, flag and capital prompts; multiple-choice answers; 60-second blitz; survival;
+2. Outline and capital prompts; multiple-choice answers; 60-second blitz; survival;
    speedrun; name them all; Worldle-style distance and direction arcs; neighbours; higher or lower.
 3. **Accounts and scores:** Neon Postgres + Drizzle + Better Auth (GitHub/Google sign-in). Guest
    scores are kept locally and moved to the account at sign-up. Server actions issue the seed and
@@ -167,4 +181,5 @@ server later to re-score submitted games.
 
 ## Credits
 
-Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
+Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain). Flags:
+[flag-icons](https://github.com/lipis/flag-icons) (MIT).

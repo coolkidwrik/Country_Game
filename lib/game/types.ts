@@ -69,17 +69,20 @@ export type GameConfig = {
   pools: PoolId[];
   /** With several groups: must a country be in any of them or all of them? */
   groupMatch: "any" | "all";
+  /** How the player answers. Must be one of the mode's `answers`. */
+  answer: AnswerType;
   inclusion: InclusionLevel;
   rules: GameRules;
   /** Same seed + same config ⇒ same countries in the same order. */
   seed: string;
 };
 
-export type GameModeId = "find" | "name";
+export type GameModeId = "find" | "name" | "flag";
 
 export type GameMode = {
   id: GameModeId;
   label: string;
   prompt: PromptType;
-  answer: AnswerType;
+  /** Ways this mode can be answered. The first is the default. */
+  answers: readonly [AnswerType, ...AnswerType[]];
 };

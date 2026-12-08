@@ -1,10 +1,25 @@
-import type { GameMode, GameModeId } from "./types";
+import type { AnswerType, GameMode, GameModeId } from "./types";
 
 /**
- * A mode is a prompt type combined with an answer type. New modes are mostly a new entry here
- * plus a UI for that prompt/answer pair; pools, scoring, seeding and sessions are shared.
+ * A mode is a prompt type combined with the ways it can be answered. New modes are mostly a new
+ * entry here plus a UI for that prompt; pools, scoring, seeding and sessions are shared.
  */
 export const GAME_MODES: Record<GameModeId, GameMode> = {
-  find: { id: "find", label: "Find mode", prompt: "name", answer: "click-globe" },
-  name: { id: "name", label: "Name mode", prompt: "highlight", answer: "type" },
+  find: { id: "find", label: "Find mode", prompt: "name", answers: ["click-globe"] },
+  name: { id: "name", label: "Name mode", prompt: "highlight", answers: ["type"] },
+  flag: { id: "flag", label: "Flag mode", prompt: "flag", answers: ["click-globe", "type"] },
 };
+
+export const ANSWER_LABELS: Record<AnswerType, string> = {
+  "click-globe": "Click it on the globe",
+  type: "Type its name",
+  "multiple-choice": "Pick from four options",
+};
+
+export function defaultAnswer(mode: GameModeId): AnswerType {
+  return GAME_MODES[mode].answers[0];
+}
+
+export function supportsAnswer(mode: GameModeId, answer: string): answer is AnswerType {
+  return (GAME_MODES[mode].answers as readonly string[]).includes(answer);
+}

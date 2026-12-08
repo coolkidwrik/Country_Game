@@ -7,3 +7,6 @@ package-lock.json
 components/globe/data/*.json
 data/countries.ts
 data/groups.ts
+data/flags.generated.json
+data/iso2.json
+public/flags

@@ -13,7 +13,7 @@ import {
 } from "@/lib/game/reducer";
 import { randomSeed } from "@/lib/game/rng";
 import { createSession, EmptyPoolError, type GameSession } from "@/lib/game/session";
-import type { CountryId, GameConfig } from "@/lib/game/types";
+import type { Country, CountryId, GameConfig } from "@/lib/game/types";
 
 type Action = GameAction | { type: "load"; session: GameSession; now: number } | { type: "exit" };
 
@@ -34,7 +34,11 @@ export type GameStatus = GameState["status"] | "setup";
  * the pause after each round and the keyboard shortcut to skip it. Modes only decide how a guess
  * is made (clicking the globe, typing a name, ...) and call `guess` with a country id.
  */
-export function useGame(initialConfig: GameConfig) {
+export function useGame(
+  initialConfig: GameConfig,
+  /** The countries this mode can ask about. Flag mode leaves out places without a flag. */
+  countries: readonly Country[] = COUNTRIES,
+) {
   const router = useRouter();
   const pathname = usePathname();
   const [config, setConfig] = useState(initialConfig);
@@ -46,7 +50,7 @@ export function useGame(initialConfig: GameConfig) {
     (seed: string) => {
       const withSeed = { ...config, seed };
       try {
-        const session = createSession(withSeed, COUNTRIES, POOLS);
+        const session = createSession(withSeed, countries, POOLS);
         setConfig(withSeed);
         setError(null);
         // Put the full config (with seed) in the URL so the game can be shared or replayed.
@@ -62,7 +66,7 @@ export function useGame(initialConfig: GameConfig) {
         );
       }
     },
-    [config, pathname, router],
+    [config, countries, pathname, router],
   );
 
   const status: GameStatus = game?.status ?? "setup";
@@ -116,6 +120,7 @@ export function useGame(initialConfig: GameConfig) {
     game && game.status !== "ready" ? game.results.reduce((sum, r) => sum + r.points, 0) : 0;
 
   return {
+    countries,
     config,
     setConfig,
     error,

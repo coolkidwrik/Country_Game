@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useMemo } from "react";
-import { COUNTRIES, POOLS } from "@/data";
+import { POOLS } from "@/data";
+import { ANSWER_LABELS, GAME_MODES } from "@/lib/game/modes";
 import { ROUND_OPTIONS } from "@/lib/game/config";
 import {
   INCLUSION_LABELS,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/game/pools";
 import {
   INCLUSION_LEVELS,
+  type Country,
   type GameConfig,
   type InclusionLevel,
   type PoolId,
@@ -21,6 +23,8 @@ type GameSetupProps = {
   title: string;
   description: string;
   config: GameConfig;
+  /** The countries this mode can ask about, for the live count. */
+  countries: readonly Country[];
   onChange: (config: GameConfig) => void;
   onStart: () => void;
 };
@@ -61,13 +65,21 @@ function PoolChip({
   );
 }
 
-export function GameSetup({ title, description, config, onChange, onStart }: GameSetupProps) {
+export function GameSetup({
+  title,
+  description,
+  config,
+  countries,
+  onChange,
+  onStart,
+}: GameSetupProps) {
   const ids = useId();
   const poolSize = useMemo(
-    () => resolvePool(config.pools, COUNTRIES, config.inclusion, POOLS, config.groupMatch).length,
-    [config.pools, config.inclusion, config.groupMatch],
+    () => resolvePool(config.pools, countries, config.inclusion, POOLS, config.groupMatch).length,
+    [config.pools, config.inclusion, config.groupMatch, countries],
   );
   const rounds = config.rules.rounds === "all" ? poolSize : Math.min(config.rules.rounds, poolSize);
+  const answerOptions = GAME_MODES[config.mode].answers;
   const selectedGroups = config.pools.filter((id) => poolKindOf(id) === "group").length;
 
   const toggle = (id: PoolId) => onChange({ ...config, pools: togglePool(config.pools, id) });
@@ -98,6 +110,34 @@ export function GameSetup({ title, description, config, onChange, onStart }: Gam
         <h1 className="text-2xl font-bold">{title}</h1>
         <p className="mt-1 text-sm text-neutral-300">{description}</p>
       </header>
+
+      {answerOptions.length > 1 && (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold text-neutral-200">Answer by</legend>
+          <div className="flex flex-wrap gap-2">
+            {answerOptions.map((option) => {
+              const id = `${ids}-answer-${option}`;
+              return (
+                <label
+                  key={option}
+                  htmlFor={id}
+                  className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-1 text-sm has-checked:border-sky-400 has-checked:bg-sky-500/20 has-focus-visible:outline-2 has-focus-visible:outline-sky-400"
+                >
+                  <input
+                    id={id}
+                    type="radio"
+                    name="answer"
+                    className="sr-only"
+                    checked={config.answer === option}
+                    onChange={() => onChange({ ...config, answer: option })}
+                  />
+                  {ANSWER_LABELS[option]}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-neutral-200">Countries from</legend>
