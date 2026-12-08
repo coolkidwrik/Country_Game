@@ -18,7 +18,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "build:world": "node scripts/build-world-topology.mjs"
+    "build:world": "node scripts/build-world-topology.mjs",
+    "build:flags": "node scripts/build-flags.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -45,6 +46,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-config-next": "^16.5.0",
+    "flag-icons": "^7.6.0",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",

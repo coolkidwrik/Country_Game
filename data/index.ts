@@ -4,6 +4,7 @@ import { COUNTRIES } from "./countries";
 import { COUNTRY_GROUPS } from "./groups";
 
 export { COUNTRIES, COUNTRY_GROUPS };
+export { getFlagUrl, hasFlag, haveSameFlag, LOOK_ALIKE_FLAGS } from "./flags";
 
 /** Every selectable pool, built once from the static data. */
 export const POOLS = buildPools(COUNTRIES, COUNTRY_GROUPS);

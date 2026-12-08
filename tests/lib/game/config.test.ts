@@ -51,6 +51,22 @@ describe("parseGameConfig", () => {
   });
 });
 
+describe("answer setting", () => {
+  it("accepts an answer type the mode supports and ignores others", () => {
+    expect(parseGameConfig("flag", { answer: "type" }, VALID).answer).toBe("type");
+    expect(parseGameConfig("flag", {}, VALID).answer).toBe("click-globe");
+    expect(parseGameConfig("find", { answer: "type" }, VALID).answer).toBe("click-globe");
+    expect(parseGameConfig("flag", { answer: "telepathy" }, VALID).answer).toBe("click-globe");
+  });
+
+  it("only puts a non-default answer type in the URL", () => {
+    expect(serializeGameConfig(defaultConfig("flag")).has("answer")).toBe(false);
+    const typed = { ...defaultConfig("flag"), answer: "type" as const };
+    expect(serializeGameConfig(typed).get("answer")).toBe("type");
+    expect(parseGameConfig("flag", serializeGameConfig(typed), VALID)).toEqual(typed);
+  });
+});
+
 describe("serializeGameConfig", () => {
   it("round-trips through parseGameConfig", () => {
     const config = {

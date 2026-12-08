@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { getCountry } from "@/data";
 import type { GameSummary as Summary, RoundResult } from "@/lib/game/reducer";
+import { FlagImage } from "./FlagImage";
 import { formatSeconds, OUTCOME_LABELS } from "./format";
 
 type GameSummaryProps = {
@@ -73,7 +74,12 @@ export function GameSummary({
           <tbody>
             {results.map((r, i) => (
               <tr key={`${r.targetId}-${i}`} className="border-t border-neutral-800">
-                <td className="px-3 py-2">{getCountry(r.targetId)?.name ?? r.targetId}</td>
+                <td className="px-3 py-2">
+                  <span className="flex items-center gap-2">
+                    <FlagImage id={r.targetId} className="h-[15px] w-5 shrink-0 rounded-[2px]" />
+                    {getCountry(r.targetId)?.name ?? r.targetId}
+                  </span>
+                </td>
                 <td className="px-3 py-2">
                   <span
                     aria-hidden

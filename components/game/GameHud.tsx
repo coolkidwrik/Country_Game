@@ -1,11 +1,12 @@
+import type { ReactNode } from "react";
 import { currentPointProgress, pointsAvailable } from "@/lib/game/scoring";
 import type { GameRules } from "@/lib/game/types";
 
 type GameHudProps = {
   /** Small line above the prompt, e.g. "Find". */
   verb: string;
-  /** The big prompt text. Name mode leaves it out, since the answer must stay hidden. */
-  prompt?: string;
+  /** The prompt: a country name, a flag, ... Name mode leaves it out (the answer is hidden). */
+  prompt?: ReactNode;
   /** Rendered as a data attribute for end-to-end tests. Only pass it when it can be public. */
   testTargetId?: string;
   roundNumber: number;
@@ -81,7 +82,11 @@ export function GameHud({
         {prompt ? (
           <>
             <p className="text-xs tracking-widest text-neutral-400 uppercase">{verb}</p>
-            <p className="text-2xl font-bold sm:text-3xl">{prompt}</p>
+            {typeof prompt === "string" ? (
+              <p className="text-2xl font-bold sm:text-3xl">{prompt}</p>
+            ) : (
+              <div className="mt-2 flex justify-center">{prompt}</div>
+            )}
           </>
         ) : (
           <p className="text-lg font-semibold sm:text-xl">{verb}</p>

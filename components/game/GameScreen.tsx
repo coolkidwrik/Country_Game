@@ -16,7 +16,7 @@ type GameScreenProps = {
   title: string;
   description: string;
   /** HUD text while playing. */
-  hud: { verb: string; prompt?: string; testTargetId?: string };
+  hud: { verb: string; prompt?: ReactNode; testTargetId?: string };
   /** Mode-specific globe props: colours, click handling, camera focus. */
   globe: Pick<
     InteractiveGlobeProps,
@@ -70,6 +70,7 @@ export function GameScreen({
               title={title}
               description={description}
               config={config}
+              countries={game.countries}
               onChange={setConfig}
               onStart={startNew}
             />
