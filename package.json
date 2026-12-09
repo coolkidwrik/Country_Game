@@ -19,7 +19,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "build:world": "node scripts/build-world-topology.mjs",
-    "build:flags": "node scripts/build-flags.mjs"
+    "build:flags": "node scripts/build-flags.mjs",
+    "build:outlines": "node scripts/build-outlines.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -52,7 +53,8 @@
     "tailwindcss": "^4.3.5",
     "topojson-server": "^3.0.1",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "world-atlas": "^2.0.2"
   },
   "allowScripts": {
     "fsevents@2.3.3": true

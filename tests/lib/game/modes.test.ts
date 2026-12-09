@@ -6,6 +6,10 @@ describe("GAME_MODES", () => {
     expect(GAME_MODES.find).toMatchObject({ prompt: "name", answers: ["click-globe"] });
     expect(GAME_MODES.name).toMatchObject({ prompt: "highlight", answers: ["type"] });
     expect(GAME_MODES.flag).toMatchObject({ prompt: "flag", answers: ["click-globe", "type"] });
+    expect(GAME_MODES.outline).toMatchObject({
+      prompt: "outline",
+      answers: ["type", "click-globe"],
+    });
     for (const [id, mode] of Object.entries(GAME_MODES)) {
       expect(mode.id).toBe(id);
       for (const answer of mode.answers) expect(ANSWER_LABELS[answer]).toBeTruthy();
@@ -15,6 +19,7 @@ describe("GAME_MODES", () => {
   it("uses the first answer type as the default", () => {
     expect(defaultAnswer("flag")).toBe("click-globe");
     expect(defaultAnswer("name")).toBe("type");
+    expect(defaultAnswer("outline")).toBe("type");
   });
 
   it("knows which answer types a mode supports", () => {

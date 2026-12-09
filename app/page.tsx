@@ -13,7 +13,12 @@ const MODES = [
     description: "The globe flies to a highlighted country. Type its name.",
     available: true,
   },
-  { title: "Outline", description: "Name the country from its shape alone.", available: false },
+  {
+    href: "/play/outline",
+    title: "Outline",
+    description: "Name the country from its shape alone.",
+    available: true,
+  },
   {
     href: "/play/flag",
     title: "Flags",

@@ -10,3 +10,5 @@ data/groups.ts
 data/flags.generated.json
 data/iso2.json
 public/flags
+data/outlines.generated.json
+data/iso-numeric.json
