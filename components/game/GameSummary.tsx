@@ -76,7 +76,7 @@ export function GameSummary({
               <tr key={`${r.targetId}-${i}`} className="border-t border-neutral-800">
                 <td className="px-3 py-2">
                   <span className="flex items-center gap-2">
-                    <FlagImage id={r.targetId} className="h-[15px] w-5 shrink-0 rounded-[2px]" />
+                    <FlagImage id={r.targetId} className="h-3.75 w-5 shrink-0 rounded-xs" />
                     {getCountry(r.targetId)?.name ?? r.targetId}
                   </span>
                 </td>
