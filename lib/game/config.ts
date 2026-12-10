@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defaultAnswer, supportsAnswer } from "./modes";
+import { defaultAnswer, GAME_MODES, supportsAnswer } from "./modes";
 import { WORLD_POOL_ID } from "./pools";
 import { DEFAULT_SCORING } from "./scoring";
 import type { GameConfig, GameModeId, GameRules, PoolId } from "./types";
@@ -27,7 +27,7 @@ export function defaultConfig(mode: GameModeId): GameConfig {
     groupMatch: "any",
     answer: defaultAnswer(mode),
     inclusion: "un-observers",
-    rules: { ...DEFAULT_RULES },
+    rules: { ...DEFAULT_RULES, ...GAME_MODES[mode].fixedRules },
     seed: "",
   };
 }
@@ -85,6 +85,8 @@ export function parseGameConfig(
       ...defaults.rules,
       rounds: parsed.rounds ?? defaults.rules.rounds,
       borders: parsed.borders ? parsed.borders === "1" : defaults.rules.borders,
+      // The mode's fixed rules win over anything in the URL.
+      ...GAME_MODES[mode].fixedRules,
     },
     seed: parsed.seed ?? "",
   };

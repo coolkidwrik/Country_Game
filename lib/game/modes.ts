@@ -8,6 +8,13 @@ export const GAME_MODES: Record<GameModeId, GameMode> = {
   find: { id: "find", label: "Find mode", prompt: "name", answers: ["click-globe"] },
   name: { id: "name", label: "Name mode", prompt: "highlight", answers: ["type"] },
   flag: { id: "flag", label: "Flag mode", prompt: "flag", answers: ["click-globe", "type"] },
+  merge: {
+    id: "merge",
+    label: "Spot the merge",
+    prompt: "merged",
+    answers: ["type"],
+    fixedRules: { borders: true, decayIntervalMs: 10_000 },
+  },
   outline: {
     id: "outline",
     label: "Outline mode",

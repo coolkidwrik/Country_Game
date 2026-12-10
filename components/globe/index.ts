@@ -6,5 +6,5 @@
 export { default as InteractiveGlobe } from "./InteractiveGlobe";
 export type { GlobeCountry, GlobeFocus, GlobeTheme, InteractiveGlobeProps, LatLng } from "./types";
 export { DEFAULT_THEME } from "./constants";
-export { GLOBE_COUNTRY_IDS, getCountryAnchor, getGlobeCountryName } from "./world";
+export { GLOBE_COUNTRY_IDS, getCountryAnchor, getGlobeCountryName, getNeighbours } from "./world";
 export type { GlobeTestApi } from "./E2EHooks";

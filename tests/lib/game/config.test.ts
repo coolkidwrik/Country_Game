@@ -67,6 +67,22 @@ describe("answer setting", () => {
   });
 });
 
+describe("fixed rules", () => {
+  it("always applies a mode's fixed rules, whatever the URL says", () => {
+    const merge = parseGameConfig("merge", { borders: "0" }, VALID);
+    expect(merge.rules.borders).toBe(true);
+    expect(merge.rules.decayIntervalMs).toBe(10_000);
+    expect(defaultConfig("merge").rules).toMatchObject({ borders: true, decayIntervalMs: 10_000 });
+  });
+
+  it("leaves other modes' rules alone", () => {
+    expect(parseGameConfig("find", { borders: "0" }, VALID).rules).toMatchObject({
+      borders: false,
+      decayIntervalMs: 5_000,
+    });
+  });
+});
+
 describe("serializeGameConfig", () => {
   it("round-trips through parseGameConfig", () => {
     const config = {

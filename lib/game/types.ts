@@ -37,7 +37,7 @@ export type Country = {
 };
 
 /** What the player is shown each round. */
-export type PromptType = "name" | "flag" | "capital" | "outline" | "highlight";
+export type PromptType = "name" | "flag" | "capital" | "outline" | "highlight" | "merged";
 /** How the player answers. */
 export type AnswerType = "click-globe" | "type" | "multiple-choice";
 
@@ -77,7 +77,7 @@ export type GameConfig = {
   seed: string;
 };
 
-export type GameModeId = "find" | "name" | "flag" | "outline";
+export type GameModeId = "find" | "name" | "flag" | "outline" | "merge";
 
 export type GameMode = {
   id: GameModeId;
@@ -85,4 +85,9 @@ export type GameMode = {
   prompt: PromptType;
   /** Ways this mode can be answered. The first is the default. */
   answers: readonly [AnswerType, ...AnswerType[]];
+  /**
+   * Rules this mode always uses, whatever the URL or setup form says. Spot the merge needs
+   * borders (a missing border is the clue) and a slower clock (you have to search for it).
+   */
+  fixedRules?: Partial<GameRules>;
 };

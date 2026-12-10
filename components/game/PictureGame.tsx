@@ -42,7 +42,7 @@ export function PictureGame({
   preload,
   alsoAccept,
 }: PictureGameProps) {
-  const game = useGame(initialConfig, countries);
+  const game = useGame(initialConfig, { countries });
   const { game: state, lastResult, guess, config } = game;
   // While a game is running, its own settings decide; on the setup screen, the form does.
   const typing = (state?.session.config.answer ?? config.answer) === "type";
@@ -51,16 +51,16 @@ export function PictureGame({
   const typed = useTypedAnswers(state, guess, alsoAccept);
 
   const round = state?.status === "playing" || state?.status === "feedback" ? state.round : null;
-  const targetId = round?.targetId;
+  const targetId = round?.targetIds[0];
 
   const session = state?.session;
   useEffect(() => {
-    if (session && preload) preload(session.targets);
+    if (session && preload) preload(session.rounds.flat());
   }, [session, preload]);
 
   const focus = useMemo<GlobeFocus | null>(() => {
     if (!lastResult) return null;
-    if (typing || lastResult.outcome !== "correct") return { id: lastResult.targetId };
+    if (typing || lastResult.outcome !== "correct") return { id: lastResult.targetIds[0]! };
     return null;
   }, [lastResult, typing]);
 

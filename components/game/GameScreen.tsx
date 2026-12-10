@@ -20,7 +20,7 @@ type GameScreenProps = {
   /** Mode-specific globe props: colours, click handling, camera focus. */
   globe: Pick<
     InteractiveGlobeProps,
-    "countryColors" | "onCountryClick" | "interactive" | "focus" | "ariaLabel"
+    "countryColors" | "onCountryClick" | "interactive" | "focus" | "hiddenBorders" | "ariaLabel"
   >;
   feedback: string;
   /** Extra controls under the feedback message while playing (e.g. name mode's text box). */
@@ -70,7 +70,7 @@ export function GameScreen({
               title={title}
               description={description}
               config={config}
-              countries={game.countries}
+              countRounds={game.countRounds}
               onChange={setConfig}
               onStart={startNew}
             />
@@ -89,7 +89,7 @@ export function GameScreen({
           prompt={hud.prompt}
           testTargetId={hud.testTargetId}
           roundNumber={state.round.index + 1}
-          totalRounds={state.session.targets.length}
+          totalRounds={state.session.rounds.length}
           score={score}
           elapsedMs={now - state.round.startedAt}
           wrongGuesses={state.round.wrongGuesses.length}

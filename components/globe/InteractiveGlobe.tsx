@@ -10,21 +10,47 @@ import { CountryMesh } from "./CountryMesh";
 import { E2EHooks } from "./E2EHooks";
 import { isTap } from "./events";
 import { latLngToVector3 } from "./geo";
-import { buildCountryMeshes } from "./geometry";
+import {
+  buildBorderGeometry,
+  buildCountryMeshes,
+  type CountryMesh as CountryMeshData,
+} from "./geometry";
 import { IslandMarker, MicroStateMarker } from "./Markers";
 import { StarField } from "./StarField";
 import type { GlobeCountry, GlobeTheme, InteractiveGlobeProps } from "./types";
-import { WORLD_FEATURES } from "./world";
+import { borderKey, borderLines, WORLD_FEATURES } from "./world";
 
 const DEFAULT_DISTANCE = 3;
 const MAX_DISTANCE = 5;
 const E2E = process.env.NEXT_PUBLIC_E2E === "1";
 
 // Geometry depends only on the bundled map data, so build it once per page load.
-let cachedGeometry: ReturnType<typeof buildCountryMeshes> | null = null;
-function getGeometry() {
-  cachedGeometry ??= buildCountryMeshes(WORLD_FEATURES);
-  return cachedGeometry;
+let cachedMeshes: CountryMeshData[] | null = null;
+let cachedBorders: THREE.BufferGeometry | null = null;
+function getMeshes() {
+  cachedMeshes ??= buildCountryMeshes(WORLD_FEATURES);
+  return cachedMeshes;
+}
+function getAllBorders() {
+  cachedBorders ??= buildBorderGeometry(borderLines());
+  return cachedBorders;
+}
+
+/**
+ * The border lines to draw. With no hidden borders this is the shared, cached geometry; hiding
+ * some builds a one-off geometry, which is disposed of when it's no longer needed.
+ */
+function useBorders(hiddenBorders: InteractiveGlobeProps["hiddenBorders"]) {
+  const key = (hiddenBorders ?? [])
+    .map(([a, b]) => borderKey(a, b))
+    .sort()
+    .join(",");
+  const custom = useMemo(
+    () => (key ? buildBorderGeometry(borderLines(new Set(key.split(",")))) : null),
+    [key],
+  );
+  useEffect(() => () => custom?.dispose(), [custom]);
+  return custom ?? getAllBorders();
 }
 
 function lighten(color: string, amount: number): string {
@@ -68,7 +94,7 @@ type SceneProps = Required<
     | "starCount"
   >
 > &
-  Pick<InteractiveGlobeProps, "countryColors" | "onCountryClick" | "focus"> & {
+  Pick<InteractiveGlobeProps, "countryColors" | "onCountryClick" | "focus" | "hiddenBorders"> & {
     theme: GlobeTheme;
     baseDistance: number;
   };
@@ -77,6 +103,7 @@ function GlobeScene({
   countryColors,
   onCountryClick,
   focus,
+  hiddenBorders,
   interactive,
   showBorders,
   hoverHighlight,
@@ -86,7 +113,8 @@ function GlobeScene({
   theme,
   baseDistance,
 }: SceneProps) {
-  const { meshes, borders } = getGeometry();
+  const meshes = getMeshes();
+  const borders = useBorders(hiddenBorders);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   // Keep the latest callback in a ref so handlers passed to memoised children stay stable.
@@ -216,6 +244,7 @@ export default function InteractiveGlobe({
   onCountryClick,
   interactive = true,
   focus = null,
+  hiddenBorders,
   initialView,
   showBorders = true,
   hoverHighlight = true,
@@ -254,6 +283,7 @@ export default function InteractiveGlobe({
           countryColors={countryColors}
           onCountryClick={onCountryClick}
           focus={focus}
+          hiddenBorders={hiddenBorders}
           interactive={interactive}
           showBorders={showBorders}
           hoverHighlight={hoverHighlight}
