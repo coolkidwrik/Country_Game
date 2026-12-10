@@ -23,7 +23,7 @@ export function NameGame({ initialConfig }: { initialConfig: GameConfig }) {
   const typed = useTypedAnswers(state, guess);
 
   const round = state?.status === "playing" || state?.status === "feedback" ? state.round : null;
-  const targetId = round?.targetId;
+  const targetId = round?.targetIds[0];
   const roundIndex = round?.index;
 
   // Fly to each new round's country. Keyed on the round, so it doesn't refly on every render.
@@ -34,7 +34,7 @@ export function NameGame({ initialConfig }: { initialConfig: GameConfig }) {
         : null,
     [targetId, roundIndex],
   );
-  const countryColors = useMemo(() => gameColors(state, { highlightTarget: true }), [state]);
+  const countryColors = useMemo(() => gameColors(state, { highlightTargets: true }), [state]);
 
   return (
     <GameScreen

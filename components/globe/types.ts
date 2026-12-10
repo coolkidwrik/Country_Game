@@ -40,6 +40,11 @@ export type InteractiveGlobeProps = {
   /** Where the camera starts. */
   initialView?: LatLng & { distance?: number };
   showBorders?: boolean;
+  /**
+   * Pairs of countries whose shared border isn't drawn, so they read as one shape (spot the
+   * merge). Coastlines and other borders are unaffected.
+   */
+  hiddenBorders?: readonly (readonly [string, string])[];
   /** Lighten countries under the pointer. */
   hoverHighlight?: boolean;
   autoRotate?: boolean;

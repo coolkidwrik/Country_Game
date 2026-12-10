@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { latLngToVector3 } from "@/components/globe/geo";
 import {
+  borderKey,
+  borderLines,
   GLOBE_COUNTRY_IDS,
   getCountryAnchor,
   getGlobeCountryName,
+  getNeighbours,
   WORLD_FEATURES,
 } from "@/components/globe/world";
 
@@ -45,5 +48,36 @@ describe("latLngToVector3", () => {
     expect(latLngToVector3(90, 0, 1).y).toBeCloseTo(1);
     expect(latLngToVector3(-90, 0, 1).y).toBeCloseTo(-1);
     expect(latLngToVector3(0, 0, 2).length()).toBeCloseTo(2);
+  });
+});
+
+describe("getNeighbours", () => {
+  it("lists countries that share a land border, in both directions", () => {
+    expect(getNeighbours("FRA")).toEqual(expect.arrayContaining(["BEL", "DEU", "ESP", "ITA"]));
+    expect(getNeighbours("PRT")).toEqual(["ESP"]);
+    for (const id of getNeighbours("FRA")) expect(getNeighbours(id)).toContain("FRA");
+  });
+
+  it("gives island countries and unknown ids no neighbours", () => {
+    expect(getNeighbours("ISL")).toEqual([]);
+    expect(getNeighbours("AUS")).toEqual([]);
+    expect(getNeighbours("XXX")).toEqual([]);
+  });
+});
+
+describe("borderLines", () => {
+  const points = (lines: ReturnType<typeof borderLines>) =>
+    lines.coordinates.reduce((sum, line) => sum + line.length, 0);
+
+  it("leaves out only the borders between the given pairs", () => {
+    const all = points(borderLines());
+    const withoutPortugalSpain = points(borderLines(new Set([borderKey("ESP", "PRT")])));
+    expect(withoutPortugalSpain).toBeLessThan(all);
+    // Hiding a border between countries that don't touch changes nothing.
+    expect(points(borderLines(new Set([borderKey("PRT", "JPN")])))).toBe(all);
+  });
+
+  it("uses the same key whichever way round the pair is given", () => {
+    expect(borderKey("PRT", "ESP")).toBe(borderKey("ESP", "PRT"));
   });
 });

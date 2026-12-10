@@ -16,13 +16,13 @@ export function FindGame({ initialConfig }: { initialConfig: GameConfig }) {
 
   // When a round is missed, fly to the answer so the player learns where it is.
   const focus = useMemo<GlobeFocus | null>(() => {
-    if (lastResult && lastResult.outcome !== "correct") return { id: lastResult.targetId };
+    if (lastResult && lastResult.outcome !== "correct") return { id: lastResult.targetIds[0]! };
     return null;
   }, [lastResult]);
 
   const countryColors = useMemo(() => gameColors(state), [state]);
   const target =
-    state?.status === "playing" || state?.status === "feedback" ? state.round.targetId : "";
+    state?.status === "playing" || state?.status === "feedback" ? state.round.targetIds[0]! : "";
 
   return (
     <GameScreen

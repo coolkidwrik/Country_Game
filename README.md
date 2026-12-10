@@ -3,7 +3,7 @@
 Quick-fire geography challenges on a 3D globe, in the spirit of BradyYourTutor's street quizzes.
 Built with Next.js (App Router), React Three Fiber and Tailwind CSS.
 
-**Status:** find, name, flag and outline modes are playable. More modes, accounts and saved scores come
+**Status:** find, name, flag, outline and spot-the-merge modes are playable. More modes, accounts and saved scores come
 next (see [Roadmap](#roadmap)).
 
 ## Getting started
@@ -105,6 +105,15 @@ decides how a guess is made and calls `guess(countryId)`:
   near-identical twin (Chad/Romania, Indonesia/Monaco) accept either country. All of a game's
   flags are loaded at the start, so the clock never runs while a flag is loading.
 
+- **Spot the merge** (`MergeGame`): the border between two neighbouring countries is hidden (the
+  globe's `hiddenBorders` prop) and nothing is highlighted: the player has to spot the missing
+  border, then name both countries. The camera shows the pair's whole continent (`mergeView.ts`),
+  only moving towards the pair when it would otherwise be near the edge of the globe (Asia). Each
+  country scores when it's named, so a round is worth up to 10. Pairs come from
+  `neighbourPairRounds`, using the globe's `getNeighbours`, and a game never uses a country twice.
+  The mode has fixed rules (`fixedRules` in `modes.ts`): borders always on, and a point lost
+  every 10 seconds instead of 5.
+
 Typed answers and globe clicks are turned into guesses by `useTypedAnswers` and `useGlobeClicks`
 (`useGuesses.ts`), shared by every mode that uses them.
 
@@ -120,6 +129,10 @@ server later to re-score submitted games.
   That is what makes challenge links, and later daily challenges and head-to-head, fair.
 - **Scoring** (`scoring.ts`): up to 5 points, minus 1 for every 5 seconds and 1 per wrong
   guess. The third wrong guess scores 0. A round also ends once no points are left to win.
+- **Rounds** (`rounds.ts`, `session.ts`): a round asks about one or more countries. A mode picks
+  a round builder: one country per round (`singleCountryRounds`) or neighbouring pairs
+  (`neighbourPairRounds`). Each country found scores at the moment it's found, and a round that
+  ends early keeps the points already earned.
 - **Round state machine** (`reducer.ts`): `ready → playing → feedback → … → finished`. Every
   action carries a timestamp instead of reading the clock, so timing is tested exactly.
 - **Settings in the URL** (`config.ts`, validated with Zod): every game can be bookmarked or
@@ -179,12 +192,9 @@ server later to re-score submitted games.
 
 ## Roadmap
 
-1. **Spot the merge:** two neighbours drawn as one shape; name both. Because the map is
-   TopoJSON, `topojson.merge` gives the combined outline and `topojson.mesh` with a filter
-   draws every border except the shared one. The globe will need a `mergedGroups` prop.
-2. Capital prompts; multiple-choice answers; 60-second blitz; survival;
+1. Capital prompts; multiple-choice answers; 60-second blitz; survival;
    speedrun; name them all; Worldle-style distance and direction arcs; neighbours; higher or lower.
-3. **Accounts and scores:** Neon Postgres + Drizzle + Better Auth (GitHub/Google sign-in). Guest
+2. **Accounts and scores:** Neon Postgres + Drizzle + Better Auth (GitHub/Google sign-in). Guest
    scores are kept locally and moved to the account at sign-up. Server actions issue the seed and
    re-score submitted answers with this same engine. This is also where weak-spots, daily
    challenges and head-to-head come in.

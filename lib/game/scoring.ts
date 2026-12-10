@@ -44,6 +44,7 @@ export function currentPointProgress(
   return 1 - intoInterval / rules.decayIntervalMs;
 }
 
-export function maxScore(rounds: number, rules: ScoringRules = DEFAULT_SCORING): number {
-  return rounds * rules.maxPoints;
+/** The best possible score when asking about this many countries in total. */
+export function maxScore(countries: number, rules: ScoringRules = DEFAULT_SCORING): number {
+  return countries * rules.maxPoints;
 }

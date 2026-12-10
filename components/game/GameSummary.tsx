@@ -73,12 +73,22 @@ export function GameSummary({
           </thead>
           <tbody>
             {results.map((r, i) => (
-              <tr key={`${r.targetId}-${i}`} className="border-t border-neutral-800">
+              <tr key={`${r.targetIds.join("+")}-${i}`} className="border-t border-neutral-800">
                 <td className="px-3 py-2">
-                  <span className="flex items-center gap-2">
-                    <FlagImage id={r.targetId} className="h-3.75 w-5 shrink-0 rounded-xs" />
-                    {getCountry(r.targetId)?.name ?? r.targetId}
-                  </span>
+                  {r.targetIds.map((id) => (
+                    <span key={id} className="flex items-center gap-2">
+                      <FlagImage id={id} className="h-[15px] w-5 shrink-0 rounded-[2px]" />
+                      <span
+                        className={
+                          r.targetIds.length > 1 && !r.found.includes(id)
+                            ? "text-neutral-400"
+                            : undefined
+                        }
+                      >
+                        {getCountry(id)?.name ?? id}
+                      </span>
+                    </span>
+                  ))}
                 </td>
                 <td className="px-3 py-2">
                   <span
@@ -88,6 +98,12 @@ export function GameSummary({
                     {r.outcome === "correct" ? "✓ " : "✗ "}
                   </span>
                   {OUTCOME_LABELS[r.outcome]}
+                  {r.targetIds.length > 1 && r.outcome !== "correct" && (
+                    <span className="text-neutral-500">
+                      {" "}
+                      ({r.found.length} of {r.targetIds.length} found)
+                    </span>
+                  )}
                   {r.wrongGuesses.length > 0 && (
                     <span className="text-neutral-500"> ({r.wrongGuesses.length} wrong)</span>
                   )}

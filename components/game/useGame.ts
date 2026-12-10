@@ -11,7 +11,9 @@ import {
   type GameState,
   type RoundResult,
 } from "@/lib/game/reducer";
-import { randomSeed } from "@/lib/game/rng";
+import { resolvePool } from "@/lib/game/pools";
+import { createRng, randomSeed } from "@/lib/game/rng";
+import { singleCountryRounds, type RoundBuilder } from "@/lib/game/rounds";
 import { createSession, EmptyPoolError, type GameSession } from "@/lib/game/session";
 import type { Country, CountryId, GameConfig } from "@/lib/game/types";
 
@@ -34,10 +36,22 @@ export type GameStatus = GameState["status"] | "setup";
  * the pause after each round and the keyboard shortcut to skip it. Modes only decide how a guess
  * is made (clicking the globe, typing a name, ...) and call `guess` with a country id.
  */
+export type GameOptions = {
+  /** The countries this mode can ask about. Flag mode leaves out places without a flag. */
+  countries?: readonly Country[];
+  /** How the pool becomes rounds. Keep it a stable (module-level) function. */
+  buildRounds?: RoundBuilder;
+  /** What a round is called in the setup screen's count, singular and plural. */
+  roundUnit?: readonly [string, string];
+};
+
 export function useGame(
   initialConfig: GameConfig,
-  /** The countries this mode can ask about. Flag mode leaves out places without a flag. */
-  countries: readonly Country[] = COUNTRIES,
+  {
+    countries = COUNTRIES,
+    buildRounds = singleCountryRounds,
+    roundUnit = ["country", "countries"],
+  }: GameOptions = {},
 ) {
   const router = useRouter();
   const pathname = usePathname();
@@ -50,7 +64,7 @@ export function useGame(
     (seed: string) => {
       const withSeed = { ...config, seed };
       try {
-        const session = createSession(withSeed, countries, POOLS);
+        const session = createSession(withSeed, countries, POOLS, buildRounds);
         setConfig(withSeed);
         setError(null);
         // Put the full config (with seed) in the URL so the game can be shared or replayed.
@@ -66,7 +80,7 @@ export function useGame(
         );
       }
     },
-    [config, countries, pathname, router],
+    [config, countries, buildRounds, pathname, router],
   );
 
   const status: GameStatus = game?.status ?? "setup";
@@ -119,8 +133,25 @@ export function useGame(
   const score =
     game && game.status !== "ready" ? game.results.reduce((sum, r) => sum + r.points, 0) : 0;
 
+  /**
+   * How many rounds the setup screen's settings allow. Exact for one country per round. For
+   * other builders it depends on the seed (which pairs get picked), so without a challenge seed
+   * it's an estimate.
+   */
+  const countRounds = useCallback(
+    (c: GameConfig) => {
+      const pool = resolvePool(c.pools, countries, c.inclusion, POOLS, c.groupMatch);
+      return {
+        available: buildRounds(pool, createRng(c.seed || "setup")).length,
+        approximate: buildRounds !== singleCountryRounds && !c.seed,
+        unit: roundUnit,
+      };
+    },
+    [countries, buildRounds, roundUnit],
+  );
+
   return {
-    countries,
+    countRounds,
     config,
     setConfig,
     error,

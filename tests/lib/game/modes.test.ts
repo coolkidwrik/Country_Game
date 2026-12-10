@@ -10,6 +10,11 @@ describe("GAME_MODES", () => {
       prompt: "outline",
       answers: ["type", "click-globe"],
     });
+    expect(GAME_MODES.merge).toMatchObject({
+      prompt: "merged",
+      answers: ["type"],
+      fixedRules: { borders: true, decayIntervalMs: 10_000 },
+    });
     for (const [id, mode] of Object.entries(GAME_MODES)) {
       expect(mode.id).toBe(id);
       for (const answer of mode.answers) expect(ANSWER_LABELS[answer]).toBeTruthy();

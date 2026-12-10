@@ -4,16 +4,9 @@ import { useId, useMemo } from "react";
 import { POOLS } from "@/data";
 import { ANSWER_LABELS, GAME_MODES } from "@/lib/game/modes";
 import { ROUND_OPTIONS } from "@/lib/game/config";
-import {
-  INCLUSION_LABELS,
-  poolKindOf,
-  resolvePool,
-  togglePool,
-  type PoolKind,
-} from "@/lib/game/pools";
+import { INCLUSION_LABELS, poolKindOf, togglePool, type PoolKind } from "@/lib/game/pools";
 import {
   INCLUSION_LEVELS,
-  type Country,
   type GameConfig,
   type InclusionLevel,
   type PoolId,
@@ -23,8 +16,12 @@ type GameSetupProps = {
   title: string;
   description: string;
   config: GameConfig;
-  /** The countries this mode can ask about, for the live count. */
-  countries: readonly Country[];
+  /** How many rounds these settings allow, for the live count. */
+  countRounds: (config: GameConfig) => {
+    available: number;
+    approximate: boolean;
+    unit: readonly [string, string];
+  };
   onChange: (config: GameConfig) => void;
   onStart: () => void;
 };
@@ -69,16 +66,17 @@ export function GameSetup({
   title,
   description,
   config,
-  countries,
+  countRounds,
   onChange,
   onStart,
 }: GameSetupProps) {
   const ids = useId();
-  const poolSize = useMemo(
-    () => resolvePool(config.pools, countries, config.inclusion, POOLS, config.groupMatch).length,
-    [config.pools, config.inclusion, config.groupMatch, countries],
+  const { available, approximate, unit } = useMemo(
+    () => countRounds(config),
+    [countRounds, config],
   );
-  const rounds = config.rules.rounds === "all" ? poolSize : Math.min(config.rules.rounds, poolSize);
+  const rounds =
+    config.rules.rounds === "all" ? available : Math.min(config.rules.rounds, available);
   const answerOptions = GAME_MODES[config.mode].answers;
   const selectedGroups = config.pools.filter((id) => poolKindOf(id) === "group").length;
 
@@ -103,7 +101,7 @@ export function GameSetup({
       className="w-full max-w-2xl space-y-6 rounded-2xl border border-neutral-800 bg-neutral-950/90 p-6 shadow-2xl backdrop-blur"
       onSubmit={(e) => {
         e.preventDefault();
-        if (poolSize > 0) onStart();
+        if (available > 0) onStart();
       }}
     >
       <header>
@@ -239,17 +237,19 @@ export function GameSetup({
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-neutral-200">
-        <input
-          type="checkbox"
-          checked={config.rules.borders}
-          onChange={(e) =>
-            onChange({ ...config, rules: { ...config.rules, borders: e.target.checked } })
-          }
-          className="size-4 accent-sky-500"
-        />
-        Show borders <span className="text-neutral-500">(turn off for hard mode)</span>
-      </label>
+      {GAME_MODES[config.mode].fixedRules?.borders === undefined && (
+        <label className="flex items-center gap-2 text-sm text-neutral-200">
+          <input
+            type="checkbox"
+            checked={config.rules.borders}
+            onChange={(e) =>
+              onChange({ ...config, rules: { ...config.rules, borders: e.target.checked } })
+            }
+            className="size-4 accent-sky-500"
+          />
+          Show borders <span className="text-neutral-500">(turn off for hard mode)</span>
+        </label>
+      )}
 
       {config.seed && (
         <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
@@ -266,13 +266,13 @@ export function GameSetup({
 
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-neutral-400" aria-live="polite">
-          {poolSize === 0
-            ? "No countries match these settings."
-            : `${rounds} of ${poolSize} ${poolSize === 1 ? "country" : "countries"}`}
+          {available === 0
+            ? `No ${unit[1]} match these settings.`
+            : `${rounds} of ${approximate ? "about " : ""}${available} ${available === 1 ? unit[0] : unit[1]}`}
         </p>
         <button
           type="submit"
-          disabled={poolSize === 0}
+          disabled={available === 0}
           className="rounded-xl bg-sky-500 px-6 py-2.5 font-semibold text-black transition hover:bg-sky-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Start

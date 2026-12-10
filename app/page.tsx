@@ -26,9 +26,10 @@ const MODES = [
     available: true,
   },
   {
+    href: "/play/merge",
     title: "Spot the merge",
-    description: "Two neighbours have been fused into one. Which two?",
-    available: false,
+    description: "Two neighbours have been fused into one shape. Which two?",
+    available: true,
   },
   {
     title: "Name them all",

@@ -5,12 +5,16 @@ import type { CountryId } from "./types";
 /**
  * The round lifecycle as a pure state machine:
  *
- *   ready ──start──▶ playing ──(correct | 3rd wrong | out of time | skip)──▶ feedback
+ *   ready ──start──▶ playing ──(all found | 3rd wrong | out of time | skip)──▶ feedback
  *                      ▲                                                       │
  *                      └───────────────────────── next ◀───────────────────────┘
  *                                                  │ (after the last round)
  *                                                  ▼
  *                                               finished
+ *
+ * A round asks about one or more countries (two in spot the merge). Each country found scores
+ * like a normal round at the moment it's found: up to 5, minus the time and wrong-guess
+ * penalties so far. A round that ends early keeps the points for the countries already found.
  *
  * Every action carries `now` (a timestamp in ms) instead of reading the clock, so the reducer is
  * deterministic and timing can be tested exactly. The UI sends performance.now().
@@ -19,18 +23,26 @@ import type { CountryId } from "./types";
 export type RoundOutcome = "correct" | "out-of-guesses" | "out-of-time" | "skipped";
 
 export type RoundResult = {
-  targetId: CountryId;
+  targetIds: CountryId[];
+  /** The targets the player found, in the order they were found. */
+  found: CountryId[];
+  /** "correct" only when every target was found. */
   outcome: RoundOutcome;
   wrongGuesses: CountryId[];
   elapsedMs: number;
   points: number;
 };
 
+export type FoundTarget = { id: CountryId; points: number };
+
 export type ActiveRound = {
   index: number;
-  targetId: CountryId;
+  targetIds: CountryId[];
   startedAt: number;
   wrongGuesses: CountryId[];
+  found: FoundTarget[];
+  /** The most recent guess that counted, for feedback ("That's Niger" / "Kenya! One to go"). */
+  lastGuess?: { id: CountryId; correct: boolean };
 };
 
 export type GameState =
@@ -57,9 +69,9 @@ export function initGameState(session: GameSession): GameState {
 }
 
 function startRound(session: GameSession, index: number, now: number): ActiveRound {
-  const targetId = session.targets[index];
-  if (targetId === undefined) throw new Error(`Round ${index} does not exist`);
-  return { index, targetId, startedAt: now, wrongGuesses: [] };
+  const targetIds = session.rounds[index];
+  if (targetIds === undefined) throw new Error(`Round ${index} does not exist`);
+  return { index, targetIds, startedAt: now, wrongGuesses: [], found: [] };
 }
 
 function endRound(
@@ -68,17 +80,14 @@ function endRound(
   outcome: RoundOutcome,
   now: number,
 ): GameState {
-  const rules = state.session.config.rules;
   const elapsedMs = Math.max(0, now - round.startedAt);
-  const points =
-    outcome === "correct" ? pointsAvailable(elapsedMs, round.wrongGuesses.length, rules) : 0;
-
   const result: RoundResult = {
-    targetId: round.targetId,
+    targetIds: round.targetIds,
+    found: round.found.map((f) => f.id),
     outcome,
     wrongGuesses: round.wrongGuesses,
     elapsedMs,
-    points,
+    points: round.found.reduce((sum, f) => sum + f.points, 0),
   };
   return { ...state, status: "feedback", round, results: [...state.results, result] };
 }
@@ -108,13 +117,28 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (isOutOfTime(round, action.now, state)) {
         return endRound(state, round, "out-of-time", action.now);
       }
-      if (action.countryId === round.targetId) {
-        return endRound(state, round, "correct", action.now);
+      if (round.targetIds.includes(action.countryId)) {
+        // Naming a country you already found again changes nothing.
+        if (round.found.some((f) => f.id === action.countryId)) return state;
+        const points = pointsAvailable(
+          action.now - round.startedAt,
+          round.wrongGuesses.length,
+          state.session.config.rules,
+        );
+        const found = { ...round, found: [...round.found, { id: action.countryId, points }] };
+        const withGuess = { ...found, lastGuess: { id: action.countryId, correct: true } };
+        return withGuess.found.length === round.targetIds.length
+          ? endRound(state, withGuess, "correct", action.now)
+          : { ...state, round: withGuess };
       }
       // Clicking the same wrong country again is not punished twice.
       if (round.wrongGuesses.includes(action.countryId)) return state;
 
-      const updated = { ...round, wrongGuesses: [...round.wrongGuesses, action.countryId] };
+      const updated = {
+        ...round,
+        wrongGuesses: [...round.wrongGuesses, action.countryId],
+        lastGuess: { id: action.countryId, correct: false },
+      };
       if (updated.wrongGuesses.length >= state.session.config.rules.maxWrongGuesses) {
         return endRound(state, updated, "out-of-guesses", action.now);
       }
@@ -139,7 +163,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case "next": {
       if (state.status !== "feedback") return state;
       const nextIndex = state.round.index + 1;
-      if (nextIndex >= state.session.targets.length) {
+      if (nextIndex >= state.session.rounds.length) {
         return { status: "finished", session: state.session, results: state.results };
       }
       return {
@@ -160,6 +184,7 @@ export function lastResult(state: GameState): RoundResult | undefined {
 export type GameSummary = {
   score: number;
   maxScore: number;
+  /** Rounds where every target was found. */
   correct: number;
   rounds: number;
   accuracy: number;
@@ -170,9 +195,12 @@ export function summarize(session: GameSession, results: readonly RoundResult[])
   const correct = results.filter((r) => r.outcome === "correct").length;
   return {
     score: results.reduce((sum, r) => sum + r.points, 0),
-    maxScore: maxScore(session.targets.length, session.config.rules),
+    maxScore: maxScore(
+      session.rounds.reduce((sum, targets) => sum + targets.length, 0),
+      session.config.rules,
+    ),
     correct,
-    rounds: session.targets.length,
+    rounds: session.rounds.length,
     accuracy: results.length ? correct / results.length : 0,
     totalTimeMs: results.reduce((sum, r) => sum + r.elapsedMs, 0),
   };

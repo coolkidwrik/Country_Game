@@ -6,10 +6,12 @@ import {
   summarize,
   type GameState,
 } from "@/lib/game/reducer";
-import { makeSession } from "./test-utils";
+import { COUNTRIES } from "@/data/countries";
+import { createSession } from "@/lib/game/session";
+import { makeConfig, makeSession, TEST_POOLS } from "./test-utils";
 
 const session = makeSession({ pools: ["group:g7"], rules: { rounds: 3 } });
-const [first, second, third] = session.targets as [string, string, string];
+const [first, second, third] = session.rounds.map(([id]) => id) as [string, string, string];
 const wrong = (target: string) => (target === "XXA" ? "XXB" : "XXA");
 
 function play(state: GameState, ...actions: Parameters<typeof gameReducer>[1][]): GameState {
@@ -25,7 +27,13 @@ function started(at = 1_000): Extract<GameState, { status: "playing" }> {
 describe("gameReducer", () => {
   it("starts in ready and moves to the first round on start", () => {
     const state = started(1_000);
-    expect(state.round).toEqual({ index: 0, targetId: first, startedAt: 1_000, wrongGuesses: [] });
+    expect(state.round).toEqual({
+      index: 0,
+      targetIds: [first],
+      startedAt: 1_000,
+      wrongGuesses: [],
+      found: [],
+    });
     expect(state.results).toEqual([]);
   });
 
@@ -33,7 +41,8 @@ describe("gameReducer", () => {
     const state = play(started(0), { type: "guess", countryId: first, now: 3_000 });
     expect(state.status).toBe("feedback");
     expect(lastResult(state)).toEqual({
-      targetId: first,
+      targetIds: [first],
+      found: [first],
       outcome: "correct",
       wrongGuesses: [],
       elapsedMs: 3_000,
@@ -145,7 +154,7 @@ describe("gameReducer", () => {
       { type: "next", now: 12_000 },
     );
     expect(end.status).toBe("finished");
-    expect(end.status === "finished" && end.results.map((r) => r.targetId)).toEqual([
+    expect(end.status === "finished" && end.results.map((r) => r.targetIds[0])).toEqual([
       first,
       second,
       third,
@@ -172,5 +181,71 @@ describe("gameReducer", () => {
 describe("summarize", () => {
   it("handles a game with no results yet", () => {
     expect(summarize(session, [])).toMatchObject({ score: 0, correct: 0, accuracy: 0 });
+  });
+});
+
+describe("rounds with several countries", () => {
+  const pairs = createSession(
+    makeConfig({ pools: ["group:g7"], rules: { rounds: "all" } }),
+    COUNTRIES,
+    TEST_POOLS,
+    () => [
+      ["FRA", "DEU"],
+      ["ITA", "GBR"],
+    ],
+  );
+  const startPairs = () => play(initGameState(pairs), { type: "start", now: 0 });
+
+  it("keeps the round going until every country is found", () => {
+    const state = play(startPairs(), { type: "guess", countryId: "FRA", now: 1_000 });
+    expect(state.status).toBe("playing");
+    expect(state.status === "playing" && state.round).toMatchObject({
+      found: [{ id: "FRA", points: 5 }],
+      lastGuess: { id: "FRA", correct: true },
+    });
+  });
+
+  it("scores each country at the moment it's found", () => {
+    const state = play(
+      startPairs(),
+      { type: "guess", countryId: "FRA", now: 1_000 }, // 5
+      { type: "guess", countryId: "ESP", now: 2_000 }, // wrong
+      { type: "guess", countryId: "DEU", now: 6_000 }, // 6 s, 1 wrong → 3
+    );
+    expect(lastResult(state)).toMatchObject({
+      targetIds: ["FRA", "DEU"],
+      found: ["FRA", "DEU"],
+      outcome: "correct",
+      points: 8,
+    });
+  });
+
+  it("ignores naming a found country again", () => {
+    const once = play(startPairs(), { type: "guess", countryId: "FRA", now: 1_000 });
+    expect(play(once, { type: "guess", countryId: "FRA", now: 1_500 })).toBe(once);
+  });
+
+  it("keeps the points for countries found before the round ends early", () => {
+    const skipped = play(
+      startPairs(),
+      { type: "guess", countryId: "FRA", now: 1_000 },
+      { type: "skip", now: 2_000 },
+    );
+    expect(lastResult(skipped)).toMatchObject({ outcome: "skipped", found: ["FRA"], points: 5 });
+
+    const timedOut = play(
+      startPairs(),
+      { type: "guess", countryId: "FRA", now: 1_000 },
+      { type: "tick", now: 25_000 },
+    );
+    expect(lastResult(timedOut)).toMatchObject({
+      outcome: "out-of-time",
+      found: ["FRA"],
+      points: 5,
+    });
+  });
+
+  it("counts every country towards the best possible score", () => {
+    expect(summarize(pairs, [])).toMatchObject({ maxScore: 20, rounds: 2 });
   });
 });

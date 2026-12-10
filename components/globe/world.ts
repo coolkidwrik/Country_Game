@@ -1,5 +1,5 @@
-import type { MultiPolygon, Polygon } from "geojson";
-import { feature } from "topojson-client";
+import type { MultiLineString, MultiPolygon, Polygon } from "geojson";
+import { feature, mesh, neighbors } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import { ISLAND_NATIONS, MICRO_STATES } from "./constants";
 import worldTopology from "./data/world.topo.json";
@@ -47,4 +47,39 @@ export function getCountryAnchor(id: string): LatLng | undefined {
 /** The map data's name for an id, e.g. for "you clicked …" messages. */
 export function getGlobeCountryName(id: string): string | undefined {
   return names.get(id);
+}
+
+// Countries that share a border in the map data. TopoJSON stores each border once, as an arc
+// referenced by the countries on both sides, so neighbours are countries that share an arc.
+const geometries = topology.objects.countries.geometries;
+const neighbourIds = new Map<string, readonly string[]>(
+  neighbors(geometries).map((indexes, i) => [
+    String(geometries[i]!.id),
+    indexes.map((j) => String(geometries[j]!.id)).sort(),
+  ]),
+);
+
+/**
+ * Countries sharing a land border with this one, from the globe's 1:110m map. Small countries
+ * drawn as markers (Monaco, Singapore, …) have no outline, so they have no neighbours here.
+ */
+export function getNeighbours(id: string): readonly string[] {
+  return neighbourIds.get(id) ?? [];
+}
+
+/** An order-independent key for a pair of countries. */
+export function borderKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/**
+ * Every border and coastline as lines, leaving out the borders between the given pairs of
+ * countries (`borderKey` pairs). Coastlines are always included.
+ */
+export function borderLines(hidden: ReadonlySet<string> = new Set()): MultiLineString {
+  return mesh(
+    topology,
+    topology.objects.countries,
+    (a, b) => a === b || !hidden.has(borderKey(String(a.id), String(b.id))),
+  );
 }
