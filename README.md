@@ -3,7 +3,7 @@
 Quick-fire geography challenges on a 3D globe, in the spirit of BradyYourTutor's street quizzes.
 Built with Next.js (App Router), React Three Fiber and Tailwind CSS.
 
-**Status:** find, name, flag, outline and spot-the-merge modes are playable. More modes, accounts and saved scores come
+**Status:** find, name, flag, outline, spot-the-merge and name-them-all modes are playable. More modes, accounts and saved scores come
 next (see [Roadmap](#roadmap)).
 
 ## Getting started
@@ -114,6 +114,15 @@ decides how a guess is made and calls `guess(countryId)`:
   The mode has fixed rules (`fixedRules` in `modes.ts`): borders always on, and a point lost
   every 10 seconds instead of 5.
 
+- **Name them all** (`NameAllGame`): no rounds and no points, just a clock. The player types
+  every country in the pool; exact names are accepted as they're typed (an exact name that's the
+  start of another unnamed one, like Niger/Nigeria, waits for more typing or Enter), and Enter
+  also forgives typos. It has its own small state machine (`lib/game/nameAll.ts`) and fixed
+  settings: UN members, observers and partially recognised states count, and every country is
+  asked. Territories count for nothing on their own and are coloured with their country
+  (`data/territories.ts`: naming Denmark colours Greenland). Giving up asks for confirmation,
+  then lists what was named and missed by continent.
+
 Typed answers and globe clicks are turned into guesses by `useTypedAnswers` and `useGlobeClicks`
 (`useGuesses.ts`), shared by every mode that uses them.
 
@@ -193,7 +202,7 @@ server later to re-score submitted games.
 ## Roadmap
 
 1. Capital prompts; multiple-choice answers; 60-second blitz; survival;
-   speedrun; name them all; Worldle-style distance and direction arcs; neighbours; higher or lower.
+   speedrun; Worldle-style distance and direction arcs; neighbours; higher or lower.
 2. **Accounts and scores:** Neon Postgres + Drizzle + Better Auth (GitHub/Google sign-in). Guest
    scores are kept locally and moved to the account at sign-up. Server actions issue the seed and
    re-score submitted answers with this same engine. This is also where weak-spots, daily

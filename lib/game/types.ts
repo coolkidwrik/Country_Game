@@ -37,7 +37,15 @@ export type Country = {
 };
 
 /** What the player is shown each round. */
-export type PromptType = "name" | "flag" | "capital" | "outline" | "highlight" | "merged";
+export type PromptType =
+  | "name"
+  | "flag"
+  | "capital"
+  | "outline"
+  | "highlight"
+  | "merged"
+  /** No prompt: name everything (name them all). */
+  | "none";
 /** How the player answers. */
 export type AnswerType = "click-globe" | "type" | "multiple-choice";
 
@@ -77,7 +85,7 @@ export type GameConfig = {
   seed: string;
 };
 
-export type GameModeId = "find" | "name" | "flag" | "outline" | "merge";
+export type GameModeId = "find" | "name" | "flag" | "outline" | "merge" | "all";
 
 export type GameMode = {
   id: GameModeId;
@@ -90,4 +98,6 @@ export type GameMode = {
    * borders (a missing border is the clue) and a slower clock (you have to search for it).
    */
   fixedRules?: Partial<GameRules>;
+  /** Which places count, when the mode decides instead of the player. */
+  fixedInclusion?: InclusionLevel;
 };

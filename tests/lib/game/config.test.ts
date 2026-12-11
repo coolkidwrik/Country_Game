@@ -75,6 +75,13 @@ describe("fixed rules", () => {
     expect(defaultConfig("merge").rules).toMatchObject({ borders: true, decayIntervalMs: 10_000 });
   });
 
+  it("fixes which places count for name them all", () => {
+    expect(parseGameConfig("all", { include: "un" }, VALID)).toMatchObject({
+      inclusion: "partially-recognised",
+      rules: { rounds: "all" },
+    });
+  });
+
   it("leaves other modes' rules alone", () => {
     expect(parseGameConfig("find", { borders: "0" }, VALID).rules).toMatchObject({
       borders: false,

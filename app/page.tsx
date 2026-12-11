@@ -32,9 +32,10 @@ const MODES = [
     available: true,
   },
   {
+    href: "/play/all",
     title: "Name them all",
     description: "Every country in a region, against the clock.",
-    available: false,
+    available: true,
   },
 ] as const;
 

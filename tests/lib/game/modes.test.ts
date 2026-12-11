@@ -15,6 +15,12 @@ describe("GAME_MODES", () => {
       answers: ["type"],
       fixedRules: { borders: true, decayIntervalMs: 10_000 },
     });
+    expect(GAME_MODES.all).toMatchObject({
+      prompt: "none",
+      answers: ["type"],
+      fixedRules: { rounds: "all" },
+      fixedInclusion: "partially-recognised",
+    });
     for (const [id, mode] of Object.entries(GAME_MODES)) {
       expect(mode.id).toBe(id);
       for (const answer of mode.answers) expect(ANSWER_LABELS[answer]).toBeTruthy();

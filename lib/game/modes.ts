@@ -15,6 +15,14 @@ export const GAME_MODES: Record<GameModeId, GameMode> = {
     answers: ["type"],
     fixedRules: { borders: true, decayIntervalMs: 10_000 },
   },
+  all: {
+    id: "all",
+    label: "Name them all",
+    prompt: "none",
+    answers: ["type"],
+    fixedRules: { rounds: "all" },
+    fixedInclusion: "partially-recognised",
+  },
   outline: {
     id: "outline",
     label: "Outline mode",

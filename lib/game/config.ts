@@ -26,7 +26,7 @@ export function defaultConfig(mode: GameModeId): GameConfig {
     pools: [WORLD_POOL_ID],
     groupMatch: "any",
     answer: defaultAnswer(mode),
-    inclusion: "un-observers",
+    inclusion: GAME_MODES[mode].fixedInclusion ?? "un-observers",
     rules: { ...DEFAULT_RULES, ...GAME_MODES[mode].fixedRules },
     seed: "",
   };
@@ -80,7 +80,7 @@ export function parseGameConfig(
     pools: pools.length ? pools : defaults.pools,
     groupMatch: parsed.match ?? defaults.groupMatch,
     answer: parsed.answer && supportsAnswer(mode, parsed.answer) ? parsed.answer : defaults.answer,
-    inclusion: parsed.include ?? defaults.inclusion,
+    inclusion: GAME_MODES[mode].fixedInclusion ?? parsed.include ?? defaults.inclusion,
     rules: {
       ...defaults.rules,
       rounds: parsed.rounds ?? defaults.rules.rounds,
