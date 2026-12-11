@@ -77,7 +77,10 @@ export function GameSetup({
   );
   const rounds =
     config.rules.rounds === "all" ? available : Math.min(config.rules.rounds, available);
-  const answerOptions = GAME_MODES[config.mode].answers;
+  const mode = GAME_MODES[config.mode];
+  const answerOptions = mode.answers;
+  // Settings a mode fixes (name them all: every country, a fixed set of places) are hidden.
+  const roundsFixed = mode.fixedRules?.rounds !== undefined;
   const selectedGroups = config.pools.filter((id) => poolKindOf(id) === "group").length;
 
   const toggle = (id: PoolId) => onChange({ ...config, pools: togglePool(config.pools, id) });
@@ -187,57 +190,61 @@ export function GameSetup({
       </fieldset>
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold text-neutral-200">Rounds</legend>
-          <div className="flex flex-wrap gap-2">
-            {ROUND_OPTIONS.map((option) => {
-              const id = `${ids}-rounds-${option}`;
-              return (
-                <label
-                  key={option}
-                  htmlFor={id}
-                  className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-1 text-sm has-checked:border-sky-400 has-checked:bg-sky-500/20 has-focus-visible:outline-2 has-focus-visible:outline-sky-400"
-                >
-                  <input
-                    id={id}
-                    type="radio"
-                    name="rounds"
-                    className="sr-only"
-                    checked={config.rules.rounds === option}
-                    onChange={() =>
-                      onChange({ ...config, rules: { ...config.rules, rounds: option } })
-                    }
-                  />
-                  {option === "all" ? "All" : option}
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+        {!roundsFixed && (
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold text-neutral-200">Rounds</legend>
+            <div className="flex flex-wrap gap-2">
+              {ROUND_OPTIONS.map((option) => {
+                const id = `${ids}-rounds-${option}`;
+                return (
+                  <label
+                    key={option}
+                    htmlFor={id}
+                    className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-1 text-sm has-checked:border-sky-400 has-checked:bg-sky-500/20 has-focus-visible:outline-2 has-focus-visible:outline-sky-400"
+                  >
+                    <input
+                      id={id}
+                      type="radio"
+                      name="rounds"
+                      className="sr-only"
+                      checked={config.rules.rounds === option}
+                      onChange={() =>
+                        onChange({ ...config, rules: { ...config.rules, rounds: option } })
+                      }
+                    />
+                    {option === "all" ? "All" : option}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
 
-        <div className="space-y-2">
-          <label
-            htmlFor={`${ids}-inclusion`}
-            className="block text-sm font-semibold text-neutral-200"
-          >
-            Which places count
-          </label>
-          <select
-            id={`${ids}-inclusion`}
-            value={config.inclusion}
-            onChange={(e) => onChange({ ...config, inclusion: e.target.value as InclusionLevel })}
-            className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm"
-          >
-            {INCLUSION_LEVELS.map((level) => (
-              <option key={level} value={level}>
-                {INCLUSION_LABELS[level]}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!mode.fixedInclusion && (
+          <div className="space-y-2">
+            <label
+              htmlFor={`${ids}-inclusion`}
+              className="block text-sm font-semibold text-neutral-200"
+            >
+              Which places count
+            </label>
+            <select
+              id={`${ids}-inclusion`}
+              value={config.inclusion}
+              onChange={(e) => onChange({ ...config, inclusion: e.target.value as InclusionLevel })}
+              className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm"
+            >
+              {INCLUSION_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {INCLUSION_LABELS[level]}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
-      {GAME_MODES[config.mode].fixedRules?.borders === undefined && (
+      {mode.fixedRules?.borders === undefined && (
         <label className="flex items-center gap-2 text-sm text-neutral-200">
           <input
             type="checkbox"
@@ -268,7 +275,9 @@ export function GameSetup({
         <p className="text-sm text-neutral-400" aria-live="polite">
           {available === 0
             ? `No ${unit[1]} match these settings.`
-            : `${rounds} of ${approximate ? "about " : ""}${available} ${available === 1 ? unit[0] : unit[1]}`}
+            : roundsFixed
+              ? `${available} ${available === 1 ? unit[0] : unit[1]} to name`
+              : `${rounds} of ${approximate ? "about " : ""}${available} ${available === 1 ? unit[0] : unit[1]}`}
         </p>
         <button
           type="submit"

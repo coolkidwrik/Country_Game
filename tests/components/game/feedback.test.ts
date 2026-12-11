@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { feedbackMessage, gameColors, listNames } from "@/components/game/feedback";
 import { COUNTRIES } from "@/data/countries";
 import { createSession } from "@/lib/game/session";
-import { GAME_COLORS } from "@/components/game/format";
+import { formatClock, GAME_COLORS } from "@/components/game/format";
 import { gameReducer, initGameState, type GameAction, type GameState } from "@/lib/game/reducer";
 import { makeConfig, makeSession, TEST_POOLS } from "../../lib/game/test-utils";
 
@@ -116,5 +116,15 @@ describe("listNames", () => {
     expect(listNames(["A"], nameOf)).toBe("<A>");
     expect(listNames(["A", "B"], nameOf)).toBe("<A> and <B>");
     expect(listNames(["A", "B", "C"], nameOf)).toBe("<A>, <B> and <C>");
+  });
+});
+
+describe("formatClock", () => {
+  it("shows minutes, seconds and tenths, adding hours when needed", () => {
+    expect(formatClock(0)).toBe("0:00.0");
+    expect(formatClock(7_340)).toBe("0:07.3");
+    expect(formatClock(724_000)).toBe("12:04.0");
+    expect(formatClock(3_729_500)).toBe("1:02:09.5");
+    expect(formatClock(-5)).toBe("0:00.0");
   });
 });
