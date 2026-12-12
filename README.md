@@ -64,7 +64,7 @@ and pull request, then builds the app and runs the end-to-end tests.
 
 ```
 app/                    Routes: home page, one /play/<mode> page per mode, error and 404 pages,
-                        and opengraph-image.tsx, which serves the link-preview picture
+                        robots.txt, sitemap.xml, and /og-image.png (the link-preview picture)
 components/globe/       Standalone 3D globe (no game or Next.js code in here)
 components/game/        Game UI: shared hooks and layout, one component per mode
 components/home/        Sets the shared globe up as the home page's background
@@ -73,6 +73,7 @@ components/layout/      Home page header and footer, the "All modes" button
 lib/game/               Game engine: pure TypeScript, fully unit tested
 docs/                   README demo GIF, and og-image.png: the picture shown when a link to
                         the site is shared (replace it to change the preview)
+lib/metadata.ts         Page titles, descriptions, canonical URLs and link previews
 lib/site.ts             Site name, URL and author links (metadata, header, footer)
 data/                   Countries, aliases, groups (Commonwealth, EU, ...)
 e2e/                    Playwright tests
@@ -270,8 +271,24 @@ server later to re-score submitted games.
    re-score submitted answers with this same engine. This is also where weak-spots, daily
    challenges and head-to-head come in.
 
-## Credits
+## License
 
-Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain), including via
-[world-atlas](https://github.com/topojson/world-atlas) (ISC). Flags:
-[flag-icons](https://github.com/lipis/flag-icons) (MIT).
+The code in this repository is released under the [MIT License](LICENSE).
+
+### Third-party data
+
+The map and flag data are not my work and keep their own licenses. The MIT license above does
+not apply to them.
+
+| Data                   | Where it's used                                                                     | Source                                                                          | License                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Country shapes (globe) | `components/globe/data/world.topo.json`, built from `scripts/world.source.geo.json` | [Natural Earth](https://www.naturalearthdata.com/) 1:110m admin-0 countries     | Public domain                                                                                              |
+| Country outlines       | `data/outlines.generated.json`                                                      | Natural Earth 1:10m, via [world-atlas](https://github.com/topojson/world-atlas) | Natural Earth: public domain. world-atlas: ISC, see [`licenses/world-atlas.txt`](licenses/world-atlas.txt) |
+| Flags                  | `public/flags/`, `data/flags.generated.json`                                        | [flag-icons](https://github.com/lipis/flag-icons)                               | MIT, see [`licenses/flag-icons.txt`](licenses/flag-icons.txt)                                              |
+
+The ISC and MIT licenses above ask that their copyright and permission notices travel with
+copies, which is what the files in [`licenses/`](licenses/) are for. Natural Earth asks for no
+attribution, but it's credited here and in the site's footer anyway.
+
+npm packages the site depends on (React, Next.js, three.js and others) keep their own licenses,
+listed in each package under `node_modules`.

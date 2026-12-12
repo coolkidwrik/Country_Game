@@ -123,3 +123,42 @@ test("changing page keeps the globe turned the same way and eases the zoom back"
   const between = distances.filter((d) => d > start + 0.05 && d < home.distance - 0.05);
   expect(between.length).toBeGreaterThan(2);
 });
+
+test("search engines get robots.txt, a sitemap of every mode, and canonical URLs", async ({
+  page,
+  request,
+}) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Allow: /");
+  expect(robots).toContain("Sitemap: https://ckwrik-country-game.vercel.app/sitemap.xml");
+
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const path of [
+    "",
+    "/play/find",
+    "/play/name",
+    "/play/outline",
+    "/play/flag",
+    "/play/merge",
+    "/play/all",
+  ]) {
+    expect(sitemap).toContain(`<loc>https://ckwrik-country-game.vercel.app${path}</loc>`);
+  }
+
+  // A challenge link: its own title and preview picture, but the mode page as its canonical URL.
+  await page.goto("/play/find?seed=abc&pools=continent:africa");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://ckwrik-country-game.vercel.app/play/find",
+  );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    "Find mode · CKWrik's Globe Quiz",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://ckwrik-country-game.vercel.app/og-image.png",
+  );
+  // No og:url: some apps would send people there instead of to the challenge link.
+  await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
+});
