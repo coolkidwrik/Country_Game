@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { GlobeFocus } from "@/components/globe/types";
@@ -19,8 +18,10 @@ import {
 import { resolvePool } from "@/lib/game/pools";
 import { CONTINENTS, type CountryId, type GameConfig } from "@/lib/game/types";
 import { formatClock, GAME_COLORS } from "./format";
+import { BackToModes } from "@/components/layout/BackToModes";
+import { useStageGlobe } from "@/components/stage/GlobeStage";
 import { GameSetup } from "./GameSetup";
-import { Globe } from "./GlobeLazy";
+import { WebGLUnavailable } from "./WebGLUnavailable";
 
 type Action =
   NameAllAction | { type: "start"; targets: CountryId[]; now: number } | { type: "exit" };
@@ -199,29 +200,23 @@ export function NameAllGame({ initialConfig }: { initialConfig: GameConfig }) {
   const total = game?.targets.length ?? 0;
   const time = game ? formatClock(elapsedMs(game, now)) : "";
 
-  return (
-    <main className="relative h-dvh w-full overflow-hidden bg-black text-white">
-      <Globe
-        countryColors={countryColors}
-        interactive={false}
-        focus={focus}
-        showBorders={config.rules.borders}
-        autoRotate={status === "setup"}
-        initialView={{ lat: 20, lng: 10 }}
-        ariaLabel="Globe. Countries you name turn green. Drag to rotate, scroll or pinch to zoom."
-      />
+  useStageGlobe({
+    view: { lat: 20, lng: 10 },
+    countryColors,
+    interactive: false,
+    focus,
+    showBorders: config.rules.borders,
+    autoRotate: status === "setup",
+    ariaLabel: "Globe. Countries you name turn green. Drag to rotate, scroll or pinch to zoom.",
+    fallback: <WebGLUnavailable />,
+  });
 
-      {status !== "playing" && (
-        <Link
-          href="/"
-          className="absolute top-4 left-4 z-10 rounded-lg bg-black/60 px-3 py-1 text-sm text-neutral-300 hover:text-white"
-        >
-          ← Modes
-        </Link>
-      )}
+  return (
+    <main className="pointer-events-none relative h-dvh w-full overflow-hidden text-white">
+      {status !== "playing" && <BackToModes />}
 
       {status === "setup" && (
-        <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-black/40 p-4 pt-16">
+        <div className="pointer-events-auto absolute inset-0 flex flex-col items-center overflow-y-auto bg-black/40 px-3 pt-20 pb-6 sm:p-4 sm:pt-20">
           <div className="w-full max-w-2xl">
             <GameSetup
               title="Name them all"
@@ -279,7 +274,7 @@ export function NameAllGame({ initialConfig }: { initialConfig: GameConfig }) {
             </div>
           </div>
 
-          <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 px-4">
+          <div className="pointer-events-auto absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 px-4">
             <div
               role="status"
               aria-live="polite"
@@ -324,7 +319,7 @@ export function NameAllGame({ initialConfig }: { initialConfig: GameConfig }) {
 
       {game?.status === "finished" &&
         (showResults ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30 p-4">
+          <div className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-black/30 p-4">
             <section
               aria-labelledby="results-heading"
               className="flex max-h-[85dvh] w-full max-w-2xl flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-950/90 p-6 shadow-2xl backdrop-blur"
@@ -379,7 +374,7 @@ export function NameAllGame({ initialConfig }: { initialConfig: GameConfig }) {
           <button
             type="button"
             onClick={() => setShowResults(true)}
-            className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-xl bg-sky-500 px-5 py-2 font-semibold text-black hover:bg-sky-400"
+            className="pointer-events-auto absolute bottom-6 left-1/2 -translate-x-1/2 rounded-xl bg-sky-500 px-5 py-2 font-semibold text-black hover:bg-sky-400"
           >
             Show results
           </button>

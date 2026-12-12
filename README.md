@@ -1,9 +1,38 @@
-# Globe Quiz
+<div align="center">
 
-Quick-fire geography challenges on a 3D globe, in the spirit of BradyYourTutor's street quizzes.
-Built with Next.js (App Router), React Three Fiber and Tailwind CSS.
+# 🌍 CKWrik's Globe Quiz
 
-**Status:** find, name, flag, outline, spot-the-merge and name-them-all modes are playable. More modes, accounts and saved scores come
+**Quick-fire geography challenges on a 3D globe, in the spirit of BradyYourTutor's street quizzes.**
+
+[**Live Site →**](https://ckwrik-country-game.vercel.app) &nbsp;·&nbsp; [Portfolio](https://ckwrik.vercel.app) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/wrik-sen/)
+
+![Next.js](https://img.shields.io/badge/Next.js_16-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-000000?logo=threedotjs&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_v4-06B6D4?logo=tailwindcss&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deployed_on_Vercel-000000?logo=vercel&logoColor=white)
+[![CI](https://github.com/coolkidwrik/Country_Game/actions/workflows/ci.yml/badge.svg)](https://github.com/coolkidwrik/Country_Game/actions/workflows/ci.yml)
+
+<img src="docs/demo.gif" alt="Demo: the home page with its spinning globe, then a round of name mode where the globe flies to each highlighted European country" width="720" />
+
+</div>
+
+## Modes
+
+| Mode           | How it plays                                                              |
+| -------------- | ------------------------------------------------------------------------- |
+| Find           | We name a country; you click it on the globe. Faster answers score more.  |
+| Name           | The globe flies to a highlighted country; type its name.                  |
+| Outline        | Name the country from its shape alone.                                    |
+| Flags          | Find the country for a flag on the globe, or type its name.               |
+| Spot the merge | Two neighbours are fused into one grey shape. Name both.                  |
+| Name them all  | Every country in a region, against the clock. Named countries turn green. |
+
+Every mode can be limited to continents, subregions or groups (EU, NATO, landlocked, ...), and
+each game has a challenge link so friends can play the same rounds. Accounts and saved scores come
 next (see [Roadmap](#roadmap)).
 
 ## Getting started
@@ -34,10 +63,17 @@ and pull request, then builds the app and runs the end-to-end tests.
 ## Project layout
 
 ```
-app/                    Routes: home page and one /play/<mode> page per mode
+app/                    Routes: home page, one /play/<mode> page per mode, error and 404 pages,
+                        and opengraph-image.tsx, which serves the link-preview picture
 components/globe/       Standalone 3D globe (no game or Next.js code in here)
 components/game/        Game UI: shared hooks and layout, one component per mode
+components/home/        Sets the shared globe up as the home page's background
+components/stage/       The one globe the whole site shares (see below)
+components/layout/      Home page header and footer, the "All modes" button
 lib/game/               Game engine: pure TypeScript, fully unit tested
+docs/                   README demo GIF, and og-image.png: the picture shown when a link to
+                        the site is shared (replace it to change the preview)
+lib/site.ts             Site name, URL and author links (metadata, header, footer)
 data/                   Countries, aliases, groups (Commonwealth, EU, ...)
 e2e/                    Playwright tests
 scripts/                Build scripts for the map and flag data
@@ -56,10 +92,12 @@ import { InteractiveGlobe } from "@/components/globe";
   countryColors={{ KEN: "#009e73", NGA: "#d55e00" }}
   onCountryClick={({ id, name }) => console.log(id, name)}
   focus={{ id: "KEN" }} // new object = fly there (shortest arc; jumps if reduced motion)
+  // or focus={{ zoom: "default" }} to ease back to the starting zoom without turning
   interactive // false = no clicks or hover; the globe can still be rotated
   showBorders
   autoRotate={false}
   theme={{ oceanOpacity: 0.7 }} // e.g. the travel blog's see-through ocean
+  fallback={<p>Your browser can't show the 3D globe.</p>} // no WebGL, or the 3D context fails
 />;
 ```
 
@@ -82,10 +120,34 @@ What changed compared with the travel blog version:
   own chunk, client-side only.
 - **Fits portrait screens:** the camera backs off on narrow viewports.
 - Hover highlighting with memoised meshes, so hovering doesn't re-render all 177 countries.
+- **Fails gracefully:** without WebGL (or if the 3D context can't be created) it renders
+  `fallback` instead of a blank canvas. The game pages show a short "can't show the globe"
+  message; the home page simply goes without its background globe.
 
 To use it in the travel blog: copy the folder (or publish it as a package later) and pass
 `countryColors` built from the lived/visited lists, plus an `onCountryClick` that calls
 `router.push`.
+
+## One shared globe (`components/stage`)
+
+The site has a single globe. `<GlobeStage>` in the root layout keeps it behind every page, so it
+survives navigation: going from the home page into a mode, starting rounds and going back all
+reuse the same globe. Changing page keeps the globe turned the way it is and smoothly eases the
+zoom back to the default (fitted to the screen), so a zoomed-in round doesn't carry over. Pages set what it shows with a hook that takes the same props as `<InteractiveGlobe>`:
+
+```tsx
+useStageGlobe({
+  view: { lat: 20, lng: 10 }, // where the camera starts if this is the first page opened
+  countryColors,
+  onCountryClick,
+  passive: false, // true = decorative: clicks and drags go to the page (home page)
+  dimmed: false, // true = darkened behind text, fades in and out
+});
+```
+
+Pages that don't call it (the 404 and error pages) hide the globe and pause its drawing. Page
+content sits on top with `pointer-events: none` on the full-screen wrapper, so clicks reach the
+globe except on panels and buttons.
 
 ## Game UI (`components/game`)
 

@@ -16,6 +16,8 @@ export type GlobeTestApi = {
   lookAt: (id: string) => boolean;
   /** Screen coordinates of a country's anchor, or null if unknown or facing away. */
   project: (id: string) => { x: number; y: number } | null;
+  /** Where the camera is: its distance from the centre and the direction it looks from. */
+  camera: () => { distance: number; direction: [number, number, number] };
 };
 
 declare global {
@@ -40,6 +42,11 @@ export function E2EHooks() {
         camera.lookAt(0, 0, 0);
         (controls as OrbitControlsImpl | null)?.update();
         return true;
+      },
+      camera() {
+        const { position } = get().camera;
+        const { x, y, z } = position.clone().normalize();
+        return { distance: position.length(), direction: [x, y, z] };
       },
       project(id) {
         const { camera, gl } = get();

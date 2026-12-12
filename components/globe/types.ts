@@ -14,10 +14,13 @@ export type LatLng = { lat: number; lng: number };
  * Where the camera should fly. Pass a new object each time you want it to move, even to the
  * same place (the globe reacts to the object changing, not to its contents).
  */
-export type GlobeFocus = ({ id: string } | LatLng) & {
-  /** Camera distance from the centre. Defaults to the current distance. */
-  distance?: number;
-};
+export type GlobeFocus =
+  | (({ id: string } | LatLng) & {
+      /** Camera distance from the centre. Defaults to the current distance. */
+      distance?: number;
+    })
+  /** Zoom smoothly back to the starting distance (fitted to the screen) without turning. */
+  | { zoom: "default" };
 
 export type GlobeTheme = {
   background: string;
@@ -55,6 +58,13 @@ export type InteractiveGlobeProps = {
   className?: string;
   /** Accessible description of the globe. */
   ariaLabel?: string;
+  /**
+   * Shown instead of the globe when the browser can't draw it (no WebGL, or creating the 3D
+   * context fails). Defaults to nothing.
+   */
+  fallback?: ReactNode;
+  /** Stop drawing frames (e.g. while the globe is hidden). The scene is kept. */
+  paused?: boolean;
   /** HTML overlays drawn on top of the globe (HUDs, legends, ...). */
   children?: ReactNode;
 };
