@@ -18,8 +18,18 @@ type Flight = {
   startedAt: number;
 };
 
+/** The point a focus turns the camera to, or undefined if it only zooms (or the id is unknown). */
 export function resolveFocus(focus: GlobeFocus): LatLng | undefined {
+  if ("zoom" in focus) return undefined;
   return "id" in focus ? getCountryAnchor(focus.id) : focus;
+}
+
+/**
+ * How far away the camera should be to show the whole globe: `baseDistance`, backed off on
+ * narrow (portrait) screens because the field of view is vertical.
+ */
+export function fitDistance(baseDistance: number, aspect: number, maxDistance: number): number {
+  return Math.min(maxDistance, baseDistance * Math.max(1, 1 / aspect) ** 0.7);
 }
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -33,9 +43,23 @@ function prefersReducedMotion(): boolean {
 /**
  * Flies the camera along the shortest arc around the globe to `focus`. Uses a quaternion slerp
  * rather than lerping positions, so it also works when the target is on the opposite side.
- * Respects prefers-reduced-motion by jumping instead of animating.
+ * A `{ zoom: "default" }` focus keeps the direction and only eases the distance back to
+ * `defaultDistance`. Respects prefers-reduced-motion by jumping instead of animating.
  */
-export function CameraRig({ focus }: { focus?: GlobeFocus | null }) {
+export function CameraRig({
+  focus,
+  defaultDistance,
+}: {
+  focus?: GlobeFocus | null;
+  /** Distance a `{ zoom: "default" }` focus returns to. */
+  defaultDistance: number;
+}) {
+  // Read when a focus arrives, not a reason to re-run the flight when the screen is resized.
+  const defaultDistanceRef = useRef(defaultDistance);
+  useEffect(() => {
+    defaultDistanceRef.current = defaultDistance;
+  }, [defaultDistance]);
+
   // three.js objects are mutated imperatively, so read them from the store with get() rather
   // than holding them as hook values (which the React Compiler treats as immutable).
   const get = useThree((state) => state.get);
@@ -43,15 +67,18 @@ export function CameraRig({ focus }: { focus?: GlobeFocus | null }) {
 
   useEffect(() => {
     if (!focus) return;
+    const zoomOnly = "zoom" in focus;
     const target = resolveFocus(focus);
-    if (!target) return;
+    if (!zoomOnly && !target) return;
 
     const { camera, controls } = get();
     const orbit = controls as OrbitControlsImpl | null;
     const fromDistance = camera.position.length();
-    const toDistance = focus.distance ?? fromDistance;
     const fromDirection = camera.position.clone().normalize();
-    const toDirection = latLngToVector3(target.lat, target.lng, 1).normalize();
+    const toDistance = zoomOnly ? defaultDistanceRef.current : (focus.distance ?? fromDistance);
+    const toDirection = target
+      ? latLngToVector3(target.lat, target.lng, 1).normalize()
+      : fromDirection.clone();
 
     if (prefersReducedMotion()) {
       camera.position.copy(toDirection.multiplyScalar(toDistance));

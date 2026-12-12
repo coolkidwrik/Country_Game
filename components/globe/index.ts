@@ -8,3 +8,4 @@ export type { GlobeCountry, GlobeFocus, GlobeTheme, InteractiveGlobeProps, LatLn
 export { DEFAULT_THEME } from "./constants";
 export { GLOBE_COUNTRY_IDS, getCountryAnchor, getGlobeCountryName, getNeighbours } from "./world";
 export type { GlobeTestApi } from "./E2EHooks";
+export { supportsWebGL, useWebGLSupport } from "./webgl";

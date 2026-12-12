@@ -101,7 +101,7 @@ export function GameSetup({
 
   return (
     <form
-      className="w-full max-w-2xl space-y-6 rounded-2xl border border-neutral-800 bg-neutral-950/90 p-6 shadow-2xl backdrop-blur"
+      className="my-auto w-full max-w-2xl space-y-6 rounded-2xl border border-neutral-800 bg-neutral-950/90 p-4 shadow-2xl backdrop-blur sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (available > 0) onStart();

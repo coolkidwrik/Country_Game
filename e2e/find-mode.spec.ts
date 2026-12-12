@@ -21,7 +21,7 @@ async function currentTarget(page: Page): Promise<string> {
 
 test("home page links to find mode", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Globe Quiz" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "CKWrik’s Globe Quiz" })).toBeVisible();
   await page.getByRole("link", { name: /^Find/ }).click();
   await expect(page).toHaveURL(/\/play\/find/);
   await expect(page.getByRole("heading", { name: "Find mode" })).toBeVisible();

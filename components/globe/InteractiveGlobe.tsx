@@ -4,10 +4,11 @@ import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { CameraRig } from "./CameraRig";
+import { CameraRig, fitDistance } from "./CameraRig";
 import { DEFAULT_THEME, ISLAND_NATIONS, MICRO_STATES } from "./constants";
 import { CountryMesh } from "./CountryMesh";
 import { E2EHooks } from "./E2EHooks";
+import { GlobeErrorBoundary } from "./GlobeErrorBoundary";
 import { isTap } from "./events";
 import { latLngToVector3 } from "./geo";
 import {
@@ -18,6 +19,7 @@ import {
 import { IslandMarker, MicroStateMarker } from "./Markers";
 import { StarField } from "./StarField";
 import type { GlobeCountry, GlobeTheme, InteractiveGlobeProps } from "./types";
+import { useWebGLSupport } from "./webgl";
 import { borderKey, borderLines, WORLD_FEATURES } from "./world";
 
 const DEFAULT_DISTANCE = 3;
@@ -62,15 +64,13 @@ function lighten(color: string, amount: number): string {
  * view is vertical. Runs when the canvas size changes, not on every frame, so it never fights
  * the player's own zooming.
  */
-function FitToViewport({ baseDistance }: { baseDistance: number }) {
+function FitToViewport({ distance }: { distance: number }) {
   const get = useThree((state) => state.get);
-  const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
   useEffect(() => {
     const { camera, controls } = get();
-    const distance = Math.min(MAX_DISTANCE, baseDistance * Math.max(1, 1 / aspect) ** 0.7);
     camera.position.setLength(distance);
     (controls as { update?: () => void } | null)?.update?.();
-  }, [aspect, baseDistance, get]);
+  }, [distance, get]);
   return null;
 }
 
@@ -115,6 +115,8 @@ function GlobeScene({
 }: SceneProps) {
   const meshes = getMeshes();
   const borders = useBorders(hiddenBorders);
+  const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
+  const defaultDistance = fitDistance(baseDistance, aspect, MAX_DISTANCE);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   // Keep the latest callback in a ref so handlers passed to memoised children stay stable.
@@ -225,8 +227,8 @@ function GlobeScene({
         autoRotate={autoRotate}
         autoRotateSpeed={0.4}
       />
-      <CameraRig focus={focus} />
-      <FitToViewport baseDistance={baseDistance} />
+      <CameraRig focus={focus} defaultDistance={defaultDistance} />
+      <FitToViewport distance={defaultDistance} />
       <HoverCursor active={activeHover !== null} />
       {E2E && <E2EHooks />}
     </>
@@ -254,8 +256,11 @@ export default function InteractiveGlobe({
   theme: themeOverrides,
   className,
   ariaLabel = "Interactive globe. Drag to rotate, scroll or pinch to zoom.",
+  fallback = null,
+  paused = false,
   children,
 }: InteractiveGlobeProps) {
+  const webgl = useWebGLSupport();
   const theme = useMemo(() => ({ ...DEFAULT_THEME, ...themeOverrides }), [themeOverrides]);
 
   // Read once: changing initialView after mount should not move the camera (use `focus` for that).
@@ -266,6 +271,8 @@ export default function InteractiveGlobe({
     return [v.x, v.y, v.z] as const;
   });
 
+  if (webgl === "unsupported") return <>{fallback}</>;
+
   return (
     <div
       className={className}
@@ -273,27 +280,30 @@ export default function InteractiveGlobe({
       role="group"
       aria-label={ariaLabel}
     >
-      <Canvas
-        camera={{ position: cameraPosition, fov: 45, near: 0.1, far: 100 }}
-        dpr={[1, 2]}
-        gl={{ antialias: true, alpha: false }}
-        onCreated={({ gl }) => gl.setClearColor(theme.background, 1)}
-      >
-        <GlobeScene
-          countryColors={countryColors}
-          onCountryClick={onCountryClick}
-          focus={focus}
-          hiddenBorders={hiddenBorders}
-          interactive={interactive}
-          showBorders={showBorders}
-          hoverHighlight={hoverHighlight}
-          autoRotate={autoRotate}
-          dragThresholdPx={dragThresholdPx}
-          starCount={starCount}
-          theme={theme}
-          baseDistance={baseDistance}
-        />
-      </Canvas>
+      <GlobeErrorBoundary fallback={fallback}>
+        <Canvas
+          camera={{ position: cameraPosition, fov: 45, near: 0.1, far: 100 }}
+          dpr={[1, 2]}
+          frameloop={paused ? "never" : "always"}
+          gl={{ antialias: true, alpha: false }}
+          onCreated={({ gl }) => gl.setClearColor(theme.background, 1)}
+        >
+          <GlobeScene
+            countryColors={countryColors}
+            onCountryClick={onCountryClick}
+            focus={focus}
+            hiddenBorders={hiddenBorders}
+            interactive={interactive}
+            showBorders={showBorders}
+            hoverHighlight={hoverHighlight}
+            autoRotate={autoRotate}
+            dragThresholdPx={dragThresholdPx}
+            starCount={starCount}
+            theme={theme}
+            baseDistance={baseDistance}
+          />
+        </Canvas>
+      </GlobeErrorBoundary>
       {children}
     </div>
   );

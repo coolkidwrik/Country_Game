@@ -1,15 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import type { InteractiveGlobeProps } from "@/components/globe/types";
 import { summarize } from "@/lib/game/reducer";
 import { randomSeed } from "@/lib/game/rng";
+import { BackToModes } from "@/components/layout/BackToModes";
+import { useStageGlobe } from "@/components/stage/GlobeStage";
 import { GameHud } from "./GameHud";
 import { GameSetup } from "./GameSetup";
 import { GameSummary } from "./GameSummary";
-import { Globe } from "./GlobeLazy";
+import { WebGLUnavailable } from "./WebGLUnavailable";
 import type { UseGame } from "./useGame";
+
+/** Where the camera points when a mode opens. */
+const GAME_VIEW = { lat: 20, lng: 10 };
 
 type GameScreenProps = {
   game: UseGame;
@@ -44,27 +48,21 @@ export function GameScreen({
   const state = game.game;
   const inRound = state?.status === "playing" || state?.status === "feedback";
 
-  return (
-    <main className="relative h-dvh w-full overflow-hidden bg-black text-white">
-      <Globe
-        {...globe}
-        interactive={status === "playing" && globe.interactive !== false}
-        showBorders={config.rules.borders}
-        autoRotate={status === "setup"}
-        initialView={{ lat: 20, lng: 10 }}
-      />
+  useStageGlobe({
+    ...globe,
+    view: GAME_VIEW,
+    interactive: status === "playing" && globe.interactive !== false,
+    showBorders: config.rules.borders,
+    autoRotate: status === "setup",
+    fallback: <WebGLUnavailable />,
+  });
 
-      {(status === "setup" || status === "finished") && (
-        <Link
-          href="/"
-          className="absolute top-4 left-4 z-10 rounded-lg bg-black/60 px-3 py-1 text-sm text-neutral-300 hover:text-white"
-        >
-          ← Modes
-        </Link>
-      )}
+  return (
+    <main className="pointer-events-none relative h-dvh w-full overflow-hidden text-white">
+      {(status === "setup" || status === "finished") && <BackToModes />}
 
       {status === "setup" && (
-        <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-black/40 p-4 pt-16">
+        <div className="pointer-events-auto absolute inset-0 flex flex-col items-center overflow-y-auto bg-black/40 px-3 pt-20 pb-6 sm:p-4 sm:pt-20">
           <div className="w-full max-w-2xl space-y-3">
             <GameSetup
               title={title}
@@ -117,7 +115,7 @@ export function GameScreen({
       </div>
 
       {state?.status === "finished" && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30 p-4">
+        <div className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-black/30 p-4">
           <GameSummary
             summary={summarize(state.session, state.results)}
             results={state.results}
