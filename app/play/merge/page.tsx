@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import { MergeGame } from "@/components/game/MergeGame";
 import { POOL_IDS } from "@/data";
 import { parseGameConfig } from "@/lib/game/config";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Spot the merge",
   description: "Two neighbouring countries have been fused into one shape. Name both.",
-};
+  path: "/play/merge",
+});
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

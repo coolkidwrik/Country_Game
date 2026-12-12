@@ -2,45 +2,10 @@ import Link from "next/link";
 import { HomeGlobe } from "@/components/home/HomeGlobe";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { MODES } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 
-const MODES = [
-  {
-    href: "/play/find",
-    title: "Find",
-    description: "We name a country, you click it on the globe. Fast answers score more.",
-    available: true,
-  },
-  {
-    href: "/play/name",
-    title: "Name",
-    description: "The globe flies to a highlighted country. Type its name.",
-    available: true,
-  },
-  {
-    href: "/play/outline",
-    title: "Outline",
-    description: "Name the country from its shape alone.",
-    available: true,
-  },
-  {
-    href: "/play/flag",
-    title: "Flags",
-    description: "We show a flag. Find the country on the globe, or type its name.",
-    available: true,
-  },
-  {
-    href: "/play/merge",
-    title: "Spot the merge",
-    description: "Two neighbours have been fused into one shape. Which two?",
-    available: true,
-  },
-  {
-    href: "/play/all",
-    title: "Name them all",
-    description: "Every country in a region, against the clock.",
-    available: true,
-  },
-] as const;
+export const metadata = pageMetadata({ path: "/" });
 
 export default function HomePage() {
   return (

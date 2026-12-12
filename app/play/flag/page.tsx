@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import { FlagGame } from "@/components/game/FlagGame";
 import { POOL_IDS } from "@/data";
 import { parseGameConfig } from "@/lib/game/config";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Flag mode",
   description: "We show a flag. Find the country on the globe or type its name.",
-};
+  path: "/play/flag",
+});
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

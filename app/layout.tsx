@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { GlobeStage } from "@/components/stage/GlobeStage";
+import { previewImages } from "@/lib/metadata";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -14,8 +15,14 @@ export const metadata: Metadata = {
     siteName: SITE.name,
     title: SITE.name,
     description: SITE.description,
+    images: previewImages(),
   },
-  twitter: { card: "summary_large_image", title: SITE.name, description: SITE.description },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE.name,
+    description: SITE.description,
+    images: previewImages(),
+  },
 };
 
 export const viewport: Viewport = {
