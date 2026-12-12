@@ -16,7 +16,7 @@
 ![Vercel](https://img.shields.io/badge/Deployed_on_Vercel-000000?logo=vercel&logoColor=white)
 [![CI](https://github.com/coolkidwrik/Country_Game/actions/workflows/ci.yml/badge.svg)](https://github.com/coolkidwrik/Country_Game/actions/workflows/ci.yml)
 
-<img src="docs/demo.gif" alt="Demo: the home page with its spinning globe, then a round of name mode where the globe flies to each highlighted European country" width="720" />
+<img src="docs/demo.gif" alt="Demo: picking Find mode from the home page, choosing South American G20 countries, clicking Brazil and Argentina on the globe, the results screen, then back to the home page" width="720" />
 
 </div>
 
