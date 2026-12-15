@@ -20,6 +20,28 @@
 
 </div>
 
+## Why I made this
+
+My friend Sharon and I both love geography games, and we watch all the same YouTubers who run
+country quizzes. When we tried to compete, though, two things kept getting in the way:
+
+- **Typing speed decided too many rounds.** Most quizzes make you type every answer, and Sharon
+  types faster than I do, so she'd often win a round even when I knew the country first.
+- **There was no fair way to go head to head.** The challenges we liked were spread across
+  different sites, and we'd each play on our own laptop with a different random set of
+  countries, so our scores never really compared.
+
+I'd also already built a 3D globe for my [travel blog](https://github.com/coolkidwrik/Travel_Blog).
+When I showed it to friends, they started using it to play their own find-the-country and
+name-the-country games, so a site built around the globe for exactly that felt like the obvious
+next step. Wanting a fair way to compete with Sharon was what finally got me to build it.
+
+That's where the main features come from:
+
+- **Click modes** like Find, Flags and Spot the merge test what you know, not how fast you type.
+- **Challenge links** give both players the exact same countries in the same order.
+- **All the challenge types we like are in one place.**
+
 ## Modes
 
 | Mode           | How it plays                                                              |
