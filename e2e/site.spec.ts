@@ -23,6 +23,11 @@ test("home page has the header, footer links and every mode", async ({ page }) =
     "https://github.com/coolkidwrik/Country_Game",
   );
 
+  const drawing = footer.getByRole("link", { name: /^Contributions of Sharon/ });
+  await expect(drawing).toBeVisible();
+  await drawing.hover();
+  await expect(footer.getByText("Contributions of Sharon", { exact: true })).toBeVisible();
+
   const modes = page.getByRole("region", { name: "Modes" }).getByRole("link");
   await expect(modes).toHaveCount(6);
 });

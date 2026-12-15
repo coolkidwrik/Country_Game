@@ -22,7 +22,7 @@
 
 ## Why I made this
 
-My friend Sharon and I both love geography games, and we watch all the same YouTubers who run
+My friend, [Sharon](https://github.com/sharonoic), and I both love geography games, and we watch all the same YouTubers who run
 country quizzes. When we tried to compete, though, two things kept getting in the way:
 
 - **Typing speed decided too many rounds.** Most quizzes make you type every answer, and Sharon

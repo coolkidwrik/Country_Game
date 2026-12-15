@@ -1,5 +1,6 @@
 import { SITE } from "@/lib/site";
 import { GitHubIcon, LinkedInIcon, PortfolioIcon } from "./icons";
+import { SharonDrawing } from "./SharonDrawing";
 
 const PROFILE_LINKS = [
   { href: SITE.author.github, label: "GitHub", Icon: GitHubIcon },
@@ -7,7 +8,10 @@ const PROFILE_LINKS = [
   { href: SITE.author.portfolio, label: "Portfolio", Icon: PortfolioIcon },
 ];
 
-/** The home page's footer: links back to CKWrik, the source code, and data credits. */
+/**
+ * The home page's footer: links back to CKWrik, the source code, data credits, and Sharon's
+ * drawing.
+ */
 export function SiteFooter() {
   return (
     <footer className="relative z-10 border-t border-white/10 bg-linear-to-t from-[#03234a] to-black/80 px-6 py-8 text-sm text-neutral-300 sm:px-8 lg:px-12">
@@ -34,36 +38,39 @@ export function SiteFooter() {
           </ul>
         </div>
 
-        <div className="flex flex-col items-center gap-2 text-center sm:items-end sm:text-right">
-          <a
-            href={SITE.repo}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 font-semibold text-white underline-offset-4 hover:underline"
-          >
-            <GitHubIcon className="size-4" />
-            Source code on GitHub
-          </a>
-          <p className="text-xs text-neutral-400">
-            Map data:{" "}
+        <div className="flex items-center gap-4">
+          <div className="flex flex-col items-center gap-2 text-center sm:items-end sm:text-right">
             <a
-              href="https://www.naturalearthdata.com/"
+              href={SITE.repo}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline-offset-2 hover:underline"
+              className="inline-flex items-center gap-2 font-semibold text-white underline-offset-4 hover:underline"
             >
-              Natural Earth
-            </a>{" "}
-            · Flags:{" "}
-            <a
-              href="https://github.com/lipis/flag-icons"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline-offset-2 hover:underline"
-            >
-              flag-icons
+              <GitHubIcon className="size-4" />
+              Source code on GitHub
             </a>
-          </p>
+            <p className="text-xs text-neutral-400">
+              Map data:{" "}
+              <a
+                href="https://www.naturalearthdata.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-2 hover:underline"
+              >
+                Natural Earth
+              </a>{" "}
+              · Flags:{" "}
+              <a
+                href="https://github.com/lipis/flag-icons"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-2 hover:underline"
+              >
+                flag-icons
+              </a>
+            </p>
+          </div>
+          <SharonDrawing />
         </div>
       </div>
     </footer>
